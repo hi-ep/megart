@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Kumon — Editor de Posts</title>
+
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+  <style id="custom-styles"></style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">K</div>
+      <span>Site Kumon</span>
+    </div>
+
+    <nav class="mode-switch">
+      <button id="tab-baixar" class="mode-btn" onclick="trocarAba('baixar')">Baixar</button>
+      <button id="tab-criar" class="mode-btn active" onclick="trocarAba('criar')">Criar</button>
+    </nav>
+  </header>
+
+  <!-- ABA 1: CRIAR -->
+  <main id="view-criar" class="view-criar">
+    <aside class="sidebar">
+      <div class="code-card">
+        <div class="code-header">
+          <label for="html-input">HTML</label>
+          <button class="mini-btn" onclick="limparCodigo('html')">Limpar</button>
+        </div>
+        <textarea id="html-input" spellcheck="false" placeholder="Cole aqui os <section class=&quot;slide&quot;>...</section>"></textarea>
+      </div>
+
+      <div class="code-card">
+        <div class="code-header">
+          <label for="css-input">CSS</label>
+          <button class="mini-btn" onclick="limparCodigo('css')">Limpar</button>
+        </div>
+        <textarea id="css-input" spellcheck="false" placeholder="/* Cole aqui o CSS específico do post (opcional) */"></textarea>
+      </div>
+
+      <!-- NOVO: SELETOR DE IMAGENS DO SLIDE ATUAL -->
+      <div class="media-card">
+        <div class="code-header">
+          <label>IMAGENS DESTE SLIDE</label>
+          <button class="mini-btn" onclick="limparImagens()">Limpar fotos</button>
+        </div>
+        <div id="media-slots-list" class="media-slots-list">
+          <span class="media-empty">Nenhum espaço de foto neste slide.</span>
+        </div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div class="canvas-area" id="canvas-area">
+        <div class="canvas-viewport" id="canvas-viewport">
+          <div class="empty-state">
+            Cole um <code>&lt;section class="slide"&gt;</code> no bloco de HTML à esquerda.
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-bar">
+        <div class="slide-tabs" id="slide-tabs"></div>
+        <div class="canvas-meta" id="canvas-meta">1080 × 1350</div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ABA 2: BAIXAR -->
+  <main id="view-baixar" class="view-baixar hidden">
+    <div class="download-toolbar">
+      <div class="download-info">
+        <h2>Exportar Slides em PNG</h2>
+        <p>Escolha baixar um slide individual, apenas os marcados ou o carrossel completo.</p>
+      </div>
+
+      <div class="download-actions">
+        <label class="prefix-group">
+          <span>Prefixo:</span>
+          <input type="text" id="file-prefix" value="post5" placeholder="ex: post5">
+        </label>
+        <button class="action-btn secondary" id="btn-download-selected" onclick="baixarSelecionados()">Baixar Marcados</button>
+        <button class="action-btn primary" id="btn-download-all" onclick="baixarTodos()">Baixar Todos</button>
+      </div>
+    </div>
+
+    <div class="download-grid" id="download-grid"></div>
+  </main>
+
+  <!-- Input oculto para abrir o Explorador de Arquivos -->
+  <input type="file" id="hidden-file-picker" accept="image/*" class="hidden">
+
+  <!-- Sandbox invisível em escala real (1080x1350) para exportar sem distorção -->
+  <div id="export-sandbox" aria-hidden="true"></div>
+
+  <script>
+    const htmlInput = document.getElementById('html-input');
+    const cssInput = document.getElementById('css-input');
+    const customStyles = document.getElementById('custom-styles');
+    const canvasArea = document.getElementById('canvas-area');
+    const canvasViewport = document.getElementById('canvas-viewport');
+    const slideTabs = document.getElementById('slide-tabs');
+    const canvasMeta = document.getElementById('canvas-meta');
+    const downloadGrid = document.getElementById('download-grid');
+    const prefixInput = document.getElementById('file-prefix');
+    const exportSandbox = document.getElementById('export-sandbox');
+    const mediaSlotsList = document.getElementById('media-slots-list');
+    const filePicker = document.getElementById('hidden-file-picker');
+
+    let slidesHTML = [];
+    let activeIndex = 0;
+    let debounceTimer = null;
+
+    // Guarda as imagens escolhidas em memória: { "nome-do-slot": { url: "data:...", name: "foto.png" } }
+    const slotImages = {};
+    let currentSlotTarget = null;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      htmlInput.value = localStorage.getItem('kumon_html') || '';
+      cssInput.value = localStorage.getItem('kumon_css') || '';
+      prefixInput.value = localStorage.getItem('kumon_prefix') || 'post5';
+      atualizarTudo();
+    });
+
+    function agendarAtualizacao() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(atualizarTudo, 300);
+    }
+
+    htmlInput.addEventListener('input', agendarAtualizacao);
+    cssInput.addEventListener('input', agendarAtualizacao);
+    prefixInput.addEventListener('input', () => {
+      localStorage.setItem('kumon_prefix', getPrefix());
+      renderizarGradeDownload();
+    });
+
+    // Quando o usuário escolhe uma imagem no explorador de arquivos
+    filePicker.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !currentSlotTarget) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        slotImages[currentSlotTarget] = {
+          url: ev.target.result,
+          name: file.name
+        };
+        currentSlotTarget = null;
+        filePicker.value = '';
+        renderizarPalco();
+        renderizarListaMidia();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function abrirSeletorImagem(slotKey) {
+      currentSlotTarget = slotKey;
+      filePicker.click();
+    }
+
+    function removerImagemSlot(slotKey) {
+      delete slotImages[slotKey];
+      renderizarPalco();
+      renderizarListaMidia();
+    }
+
+    function limparImagens() {
+      Object.keys(slotImages).forEach(k => delete slotImages[k]);
+      renderizarPalco();
+      renderizarListaMidia();
+    }
+
+    // Aplica as imagens escolhidas em qualquer container (palco, miniatura ou exportação)
+    function aplicarImagens(container, interativo = false) {
+      const slots = container.querySelectorAll('[data-img]');
+      slots.forEach((el) => {
+        const key = el.getAttribute('data-img');
+        const imgData = slotImages[key];
+
+        if (imgData) {
+          if (el.tagName === 'IMG') {
+            el.src = imgData.url;
+          } else {
+            el.style.backgroundImage = `url("${imgData.url}")`;
+          }
+          el.classList.add('has-img');
+        } else {
+          if (el.tagName !== 'IMG') {
+            el.style.backgroundImage = '';
+          }
+          el.classList.remove('has-img');
+        }
+
+        if (interativo) {
+          el.classList.add('img-clickable');
+          el.title = `Clique para escolher imagem (${key})`;
+          el.onclick = (e) => {
+            e.stopPropagation();
+            abrirSeletorImagem(key);
+          };
+        }
+      });
+    }
+
+    const resizeObserver = new ResizeObserver(() => ajustarEscalaPalco());
+    resizeObserver.observe(canvasArea);
+
+    function getPrefix() {
+      return (prefixInput.value.trim() || 'post').replace(/[^a-zA-Z0-9_-]/g, '');
+    }
+
+    function trocarAba(aba) {
+      const isCriar = aba === 'criar';
+      document.getElementById('view-criar').classList.toggle('hidden', !isCriar);
+      document.getElementById('view-baixar').classList.toggle('hidden', isCriar);
+      document.getElementById('tab-criar').classList.toggle('active', isCriar);
+      document.getElementById('tab-baixar').classList.toggle('active', !isCriar);
+
+      if (isCriar) {
+        ajustarEscalaPalco();
+      } else {
+        renderizarGradeDownload();
+      }
+    }
+
+    function limparCodigo(tipo) {
+      if (tipo === 'html') htmlInput.value = '';
+      if (tipo === 'css') cssInput.value = '';
+      atualizarTudo();
+    }
+
+    function atualizarTudo() {
+      const html = htmlInput.value;
+      const css = cssInput.value;
+
+      localStorage.setItem('kumon_html', html);
+      localStorage.setItem('kumon_css', css);
+      customStyles.textContent = css;
+
+      const temp = document.createElement('div');
+      temp.innerHTML = html;
+      const nodes = Array.from(temp.querySelectorAll('.slide'));
+
+      slidesHTML = nodes.map((node, i) => {
+        if (!node.id) node.id = `slide-${i + 1}`;
+        return node.outerHTML;
+      });
+
+      if (activeIndex >= slidesHTML.length) {
+        activeIndex = Math.max(0, slidesHTML.length - 1);
+      }
+
+      renderizarPalco();
+      renderizarAbasSlides();
+      renderizarListaMidia();
+
+      if (!document.getElementById('view-baixar').classList.contains('hidden')) {
+        renderizarGradeDownload();
+      }
+    }
+
+    function renderizarPalco() {
+      canvasViewport.innerHTML = '';
+
+      if (!slidesHTML.length) {
+        canvasViewport.innerHTML = '<div class="empty-state">Cole um <code>&lt;section class="slide"&gt;</code> no bloco de HTML à esquerda.</div>';
+        canvasMeta.textContent = '0 slides';
+        return;
+      }
+
+      const stageWrap = document.createElement('div');
+      stageWrap.className = 'slide-scaler';
+      stageWrap.innerHTML = slidesHTML[activeIndex];
+      aplicarImagens(stageWrap, true);
+
+      canvasViewport.appendChild(stageWrap);
+      ajustarEscalaPalco();
+    }
+
+    function renderizarListaMidia() {
+      mediaSlotsList.innerHTML = '';
+      if (!slidesHTML.length) {
+        mediaSlotsList.innerHTML = '<span class="media-empty">Nenhum slide ativo.</span>';
+        return;
+      }
+
+      const temp = document.createElement('div');
+      temp.innerHTML = slidesHTML[activeIndex];
+      const slots = Array.from(temp.querySelectorAll('[data-img]'));
+
+      if (!slots.length) {
+        mediaSlotsList.innerHTML = '<span class="media-empty">Este slide não tem espaços de foto.</span>';
+        return;
+      }
+
+      // Remove chaves duplicadas no mesmo slide
+      const uniqueKeys = [...new Set(slots.map(s => s.getAttribute('data-img')))];
+
+      uniqueKeys.forEach((key) => {
+        const imgData = slotImages[key];
+        const row = document.createElement('div');
+        row.className = 'media-row';
+
+        row.innerHTML = `
+          <div class="media-info">
+            <span class="media-key">${key}</span>
+            <span class="media-file">${imgData ? imgData.name : 'Sem imagem'}</span>
+          </div>
+          <div class="media-btns">
+            <button class="mini-btn pick-btn">${imgData ? 'Trocar' : 'Escolher'}</button>
+            ${imgData ? '<button class="mini-btn del-btn">×</button>' : ''}
+          </div>
+        `;
+
+        row.querySelector('.pick-btn').onclick = () => abrirSeletorImagem(key);
+        const delBtn = row.querySelector('.del-btn');
+        if (delBtn) delBtn.onclick = () => removerImagemSlot(key);
+
+        mediaSlotsList.appendChild(row);
+      });
+    }
+
+    function ajustarEscalaPalco() {
+      const scaler = canvasViewport.querySelector('.slide-scaler');
+      if (!scaler) return;
+
+      const pad = 48;
+      const availW = Math.max(200, canvasArea.clientWidth - pad);
+      const availH = Math.max(200, canvasArea.clientHeight - pad);
+      const scale = Math.min(availW / 1080, availH / 1350, 1);
+
+      scaler.style.transform = `scale(${scale})`;
+      canvasViewport.style.width = `${Math.round(1080 * scale)}px`;
+      canvasViewport.style.height = `${Math.round(1350 * scale)}px`;
+
+      canvasMeta.textContent = `Slide ${activeIndex + 1} de ${slidesHTML.length} • ${Math.round(scale * 100)}%`;
+    }
+
+    function renderizarAbasSlides() {
+      slideTabs.innerHTML = '';
+
+      slidesHTML.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `slide-tab ${idx === activeIndex ? 'active' : ''}`;
+        btn.textContent = `Slide ${idx + 1}`;
+        btn.onclick = () => {
+          activeIndex = idx;
+          renderizarPalco();
+          renderizarAbasSlides();
+          renderizarListaMidia();
+        };
+        slideTabs.appendChild(btn);
+      });
+    }
+
+    function renderizarGradeDownload() {
+      downloadGrid.innerHTML = '';
+      const prefix = getPrefix();
+      const btnAll = document.getElementById('btn-download-all');
+      const btnSel = document.getElementById('btn-download-selected');
+
+      btnAll.disabled = slidesHTML.length === 0;
+      btnSel.disabled = slidesHTML.length === 0;
+      btnAll.textContent = slidesHTML.length ? `Baixar Todos (${slidesHTML.length})` : 'Baixar Todos';
+
+      if (!slidesHTML.length) {
+        downloadGrid.innerHTML = '<div class="empty-state">Nenhum slide encontrado. Volte na aba <strong>Criar</strong> e cole seu HTML.</div>';
+        return;
+      }
+
+      slidesHTML.forEach((markup, idx) => {
+        const filename = `${prefix}_${String(idx + 1).padStart(2, '0')}.png`;
+
+        const card = document.createElement('div');
+        card.className = 'dl-card';
+
+        card.innerHTML = `
+          <div class="dl-card-head">
+            <label class="dl-check">
+              <input type="checkbox" class="slide-checkbox" data-index="${idx}" checked>
+              <span>Slide ${idx + 1}</span>
+            </label>
+            <span class="dl-filename">${filename}</span>
+          </div>
+          <div class="dl-thumb-wrap">
+            <div class="dl-thumb-scaler">${markup}</div>
+          </div>
+          <button class="action-btn secondary dl-single-btn">Baixar este slide</button>
+        `;
+
+        aplicarImagens(card.querySelector('.dl-thumb-scaler'), false);
+
+        const btnSingle = card.querySelector('.dl-single-btn');
+        btnSingle.onclick = () => exportarSlide(idx, btnSingle);
+
+        downloadGrid.appendChild(card);
+      });
+    }
+
+    async function exportarSlide(index, botao) {
+      const markup = slidesHTML[index];
+      if (!markup) return;
+
+      const filename = `${getPrefix()}_${String(index + 1).padStart(2, '0')}.png`;
+      const textoOriginal = botao ? botao.textContent : '';
+
+      if (botao) {
+        botao.textContent = 'Gerando PNG...';
+        botao.disabled = true;
+      }
+
+      exportSandbox.innerHTML = markup;
+      aplicarImagens(exportSandbox, false);
+      const slideNode = exportSandbox.querySelector('.slide');
+
+      try {
+        await document.fonts.ready;
+        const canvas = await html2canvas(slideNode, {
+          width: 1080,
+          height: 1350,
+          scale: 2,
+          useCORS: true,
+          backgroundColor: null
+        });
+
+        const link = document.createElement('a');
+        link.download = filename;
+        link.href = canvas.toDataURL('image/png', 1.0);
+        link.click();
+      } catch (erro) {
+        alert('Abra este arquivo usando o "Live Server" no VS Code para liberar o download.');
+        console.error(erro);
+      } finally {
+        exportSandbox.innerHTML = '';
+        if (botao) {
+          botao.textContent = textoOriginal;
+          botao.disabled = false;
+        }
+      }
+    }
+
+    async function baixarLista(indices, botao) {
+      if (!indices.length) return;
+      const textoOriginal = botao.textContent;
+      botao.disabled = true;
+
+      for (let i = 0; i < indices.length; i++) {
+        botao.textContent = `Baixando ${i + 1} de ${indices.length}...`;
+        await exportarSlide(indices[i]);
+        await new Promise(resolve => setTimeout(resolve, 600));
+      }
+
+      botao.textContent = 'Download concluído!';
+      setTimeout(() => {
+        botao.textContent = textoOriginal;
+        botao.disabled = false;
+      }, 2200);
+    }
+
+    function baixarSelecionados() {
+      const marcados = Array.from(document.querySelectorAll('.slide-checkbox:checked'))
+        .map(el => Number(el.dataset.index));
+      if (!marcados.length) {
+        alert('Marque pelo menos 1 slide para baixar.');
+        return;
+      }
+      baixarLista(marcados, document.getElementById('btn-download-selected'));
+    }
+
+    function baixarTodos() {
+      const todos = slidesHTML.map((_, i) => i);
+      baixarLista(todos, document.getElementById('btn-download-all'));
+    }
+  </script>
+</body>
+</html>
