@@ -1,5 +1,5 @@
 /* ==========================================================================
-   1. FONTE "THE SEASONS"
+   1. FONTE "THE SEASONS" (mantida para uso dentro dos slides do Kumon)
    ========================================================================== */
 @font-face {
   font-family: 'The Seasons';
@@ -34,20 +34,67 @@
 }
 
 /* ==========================================================================
-   2. PALETA OFICIAL KUMON PARNAMIRIM & BASE DO APP
+   2. CORES FIXAS (VERMELHO E AZUL), PALETA DOS SLIDES E TEMAS DO SITE
    ========================================================================== */
 :root {
+  /* Cores fixas do site Megart */
+  --cor-vermelho: #E00010;
+  --cor-azul: #0022F0;
+  --fonte-ui: 'Comic Sans MS', 'Comic Sans', cursive, sans-serif;
+
+  /* Paleta preservada para os slides do Kumon */
   --azul-petroleo: #294F61;
   --azul-kumon: #8FCEE8;
   --azul-kumon-suave: #E3F3FA;
   --marfim: #F7F3E8;
   --areia: #D8C7B1;
   --dourado: #B29462;
+}
 
-  --ui-bg: #141a1e;
-  --ui-panel: #1b2429;
-  --ui-surface: #11171a;
-  --ui-border: rgba(216, 199, 177, 0.18);
+/* MODO ESCURO (ALTO CONTRASTE: PRETO PURO + BRANCO PURO) */
+:root,
+[data-theme="escuro"] {
+  --ui-bg: #000000;
+  --ui-panel: #0A0A0A;
+  --ui-surface: #121212;
+  --ui-card: #000000;
+  --ui-card-head: #141414;
+  --ui-text: #FFFFFF;
+  --ui-text-muted: #E5E5E5;
+  --ui-border: #555555;
+  --ui-dot-grid: rgba(255, 255, 255, 0.14);
+  --tema-dot: #000000;
+  --tema-dot-border: #FFFFFF;
+}
+
+/* MODO CINZA (CONFORTO OCULAR: SEM ALTO CONTRASTE) */
+[data-theme="cinza"] {
+  --ui-bg: #232325;
+  --ui-panel: #2B2B2E;
+  --ui-surface: #343438;
+  --ui-card: #36363A;
+  --ui-card-head: #2E2E32;
+  --ui-text: #CCCCCC;
+  --ui-text-muted: #A6A6AD;
+  --ui-border: #4F4F56;
+  --ui-dot-grid: rgba(204, 204, 204, 0.08);
+  --tema-dot: #7A7A82;
+  --tema-dot-border: #CCCCCC;
+}
+
+/* MODO CLARO (BRANCO COMUM + LETRAS PRETAS ESCURAS) */
+[data-theme="claro"] {
+  --ui-bg: #FFFFFF;
+  --ui-panel: #F3F3F3;
+  --ui-surface: #E8E8E8;
+  --ui-card: #FFFFFF;
+  --ui-card-head: #EDEDED;
+  --ui-text: #111111;
+  --ui-text-muted: #222222;
+  --ui-border: #C4C4C4;
+  --ui-dot-grid: rgba(0, 0, 0, 0.1);
+  --tema-dot: #FFFFFF;
+  --tema-dot-border: #111111;
 }
 
 * {
@@ -56,57 +103,108 @@
   padding: 0;
 }
 
+html, body, button, input, textarea, select, code {
+  font-family: var(--fonte-ui);
+}
+
 html, body {
   height: 100%;
   background-color: var(--ui-bg);
-  color: var(--marfim);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  color: var(--ui-text);
   overflow: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 .hidden {
   display: none !important;
 }
 
+/* Faixa fixa diagonal vermelho/azul no topo */
+.faixa-fixa {
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(115deg, var(--cor-vermelho) 0% 50%, var(--cor-azul) 50% 100%);
+}
+
 /* ==========================================================================
-   3. BARRA SUPERIOR (SITE KUMON + BAIXAR / CRIAR)
+   3. BARRA SUPERIOR (MEGART + BOTÃO DE TEMA + BAIXAR / CRIAR)
    ========================================================================== */
 .topbar {
   height: 58px;
   background-color: var(--ui-panel);
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 2px solid var(--ui-border);
   padding: 0 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
 }
 
 .brand {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  letter-spacing: 0.2px;
+  color: var(--ui-text);
+  text-decoration: none;
+  transition: opacity 0.2s ease;
+}
+
+.brand:hover {
+  opacity: 0.85;
 }
 
 .brand-icon {
-  width: 30px;
-  height: 30px;
+  padding: 0 9px;
+  height: 32px;
   border-radius: 7px;
-  background-color: var(--azul-kumon);
-  color: var(--azul-petroleo);
+  background: linear-gradient(125deg, var(--cor-vermelho) 0% 50%, var(--cor-azul) 50% 100%);
+  color: #FFFFFF;
   display: grid;
   place-items: center;
-  font-family: 'The Seasons', serif;
   font-weight: 700;
-  font-size: 18px;
+  font-size: 13px;
+}
+
+.btn-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background-color: var(--ui-card);
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border: 2px solid var(--ui-border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+
+.btn-tema:hover {
+  border-color: var(--cor-azul);
+}
+
+.tema-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--tema-dot);
+  border: 2px solid var(--tema-dot-border);
+  flex-shrink: 0;
 }
 
 .mode-switch {
   display: flex;
   background-color: var(--ui-surface);
-  border: 1px solid var(--ui-border);
+  border: 2px solid var(--ui-border);
   border-radius: 999px;
   padding: 3px;
   gap: 4px;
@@ -115,32 +213,32 @@ html, body {
 .mode-btn {
   background: transparent;
   border: none;
-  color: var(--areia);
+  color: var(--ui-text-muted);
   font-size: 13px;
-  font-weight: 600;
-  padding: 7px 18px;
+  font-weight: 700;
+  padding: 6px 18px;
   border-radius: 999px;
   cursor: pointer;
   transition: all 0.2s ease;
 }
 
 .mode-btn.active {
-  background-color: var(--dourado);
-  color: #141a1e;
+  background-color: var(--cor-vermelho);
+  color: #FFFFFF;
 }
 
 /* ==========================================================================
-   4. ABA CRIAR (LAYOUT ESTILO CANVA)
+   4. ABA CRIAR (SIDEBAR + PALCO CENTRAL)
    ========================================================================== */
 .view-criar {
-  height: calc(100vh - 58px);
+  height: calc(100vh - 62px);
   display: grid;
   grid-template-columns: 360px 1fr;
 }
 
 .sidebar {
   background-color: var(--ui-panel);
-  border-right: 1px solid var(--ui-border);
+  border-right: 2px solid var(--ui-border);
   padding: 16px;
   display: flex;
   flex-direction: column;
@@ -153,11 +251,23 @@ html, body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background-color: #465158; /* Cinza médio claro */
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: var(--ui-card);
+  border: 2px solid var(--ui-border);
   border-radius: 10px;
   overflow: hidden;
   min-height: 0;
+}
+
+.code-html .code-header {
+  border-left: 5px solid var(--cor-vermelho);
+}
+
+.code-css .code-header {
+  border-left: 5px solid var(--cor-azul);
+}
+
+.media-card .code-header {
+  border-left: 5px solid var(--cor-vermelho);
 }
 
 .code-header {
@@ -165,48 +275,51 @@ html, body {
   align-items: center;
   justify-content: space-between;
   padding: 9px 12px;
-  background-color: #3a444a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.16);
-}
-
-.code-card textarea {
-  color: #ffffff;
+  background-color: var(--ui-card-head);
+  border-bottom: 1.5px solid var(--ui-border);
 }
 
 .code-header label {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 1px;
-  color: var(--azul-kumon);
+  letter-spacing: 0.8px;
+  color: var(--ui-text);
 }
 
 .mini-btn {
   background: transparent;
-  border: 1px solid var(--ui-border);
-  color: var(--areia);
-  font-size: 11px;
-  padding: 3px 9px;
-  border-radius: 5px;
+  border: 1.5px solid var(--cor-azul);
+  color: var(--ui-text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 6px;
   cursor: pointer;
+  transition: all 0.15s ease;
 }
 
 .mini-btn:hover {
-  border-color: var(--dourado);
-  color: var(--marfim);
+  background-color: var(--cor-azul);
+  color: #FFFFFF;
 }
 
 .code-card textarea {
   flex: 1;
   width: 100%;
   background: transparent;
-  color: #e6eef2;
+  color: var(--ui-text);
   border: none;
   outline: none;
   padding: 12px;
-  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-  font-size: 12.5px;
+  font-family: var(--fonte-ui);
+  font-size: 13px;
   line-height: 1.5;
   resize: none;
+}
+
+.code-card textarea::placeholder {
+  color: var(--ui-text-muted);
+  opacity: 0.72;
 }
 
 /* Palco central */
@@ -223,7 +336,7 @@ html, body {
   place-items: center;
   overflow: hidden;
   position: relative;
-  background-image: radial-gradient(rgba(216, 199, 177, 0.08) 1px, transparent 1px);
+  background-image: radial-gradient(var(--ui-dot-grid) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -244,17 +357,17 @@ html, body {
 }
 
 .empty-state {
-  color: var(--areia);
-  font-size: 14px;
+  color: var(--ui-text-muted);
+  font-size: 15px;
   text-align: center;
   padding: 24px;
 }
 
-/* Barra inferior de slides (Slide 1, Slide 2...) */
+/* Barra inferior de slides */
 .slide-bar {
   height: 60px;
   background-color: var(--ui-panel);
-  border-top: 1px solid var(--ui-border);
+  border-top: 2px solid var(--ui-border);
   padding: 0 20px;
   display: flex;
   align-items: center;
@@ -272,26 +385,26 @@ html, body {
 
 .slide-tab {
   background-color: var(--ui-surface);
-  color: var(--areia);
-  border: 1px solid var(--ui-border);
-  padding: 8px 16px;
+  color: var(--ui-text);
+  border: 2px solid var(--ui-border);
+  padding: 7px 16px;
   border-radius: 8px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s ease;
 }
 
 .slide-tab.active {
-  background-color: var(--azul-petroleo);
-  color: var(--marfim);
-  border-color: var(--azul-kumon);
+  background-color: var(--cor-azul);
+  color: #FFFFFF;
+  border-color: var(--cor-vermelho);
 }
 
 .canvas-meta {
-  font-size: 12px;
-  color: var(--areia);
+  font-size: 13px;
+  color: var(--ui-text-muted);
   white-space: nowrap;
 }
 
@@ -299,7 +412,7 @@ html, body {
    5. ABA BAIXAR
    ========================================================================== */
 .view-baixar {
-  height: calc(100vh - 58px);
+  height: calc(100vh - 62px);
   overflow-y: auto;
   padding: 28px 32px 60px;
 }
@@ -311,18 +424,19 @@ html, body {
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 22px;
-  border-bottom: 1px solid var(--ui-border);
+  border-bottom: 2px solid var(--ui-border);
   margin-bottom: 26px;
 }
 
 .download-info h2 {
-  font-size: 20px;
+  font-size: 22px;
   margin-bottom: 4px;
+  color: var(--ui-text);
 }
 
 .download-info p {
-  font-size: 13px;
-  color: var(--areia);
+  font-size: 14px;
+  color: var(--ui-text-muted);
 }
 
 .download-actions {
@@ -336,14 +450,14 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
-  color: var(--areia);
+  font-size: 14px;
+  color: var(--ui-text-muted);
 }
 
 .prefix-group input {
-  background-color: var(--ui-surface);
-  border: 1px solid var(--ui-border);
-  color: var(--marfim);
+  background-color: var(--ui-card);
+  border: 2px solid var(--ui-border);
+  color: var(--ui-text);
   padding: 8px 12px;
   border-radius: 7px;
   width: 130px;
@@ -351,11 +465,11 @@ html, body {
 }
 
 .action-btn {
-  border: none;
+  border: 2px solid transparent;
   padding: 9px 16px;
   border-radius: 7px;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
@@ -365,14 +479,14 @@ html, body {
 }
 
 .action-btn.primary {
-  background-color: var(--dourado);
-  color: #141a1e;
+  background-color: var(--cor-vermelho);
+  color: #FFFFFF;
 }
 
 .action-btn.secondary {
-  background-color: var(--azul-petroleo);
-  color: var(--marfim);
-  border: 1px solid var(--dourado);
+  background-color: var(--cor-azul);
+  color: #FFFFFF;
+  border-color: var(--cor-vermelho);
 }
 
 .download-grid {
@@ -383,7 +497,7 @@ html, body {
 
 .dl-card {
   background-color: var(--ui-panel);
-  border: 1px solid var(--ui-border);
+  border: 2px solid var(--ui-border);
   border-radius: 12px;
   padding: 14px;
   display: flex;
@@ -396,22 +510,26 @@ html, body {
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
+  color: var(--ui-text);
 }
 
 .dl-check {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.dl-filename {
-  font-size: 11px;
-  color: var(--areia);
+.slide-checkbox {
+  accent-color: var(--cor-vermelho);
 }
 
-/* Miniatura proporcional (1080x1350 escalado para 216x270) */
+.dl-filename {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
 .dl-thumb-wrap {
   width: 216px;
   height: 270px;
@@ -419,7 +537,8 @@ html, body {
   overflow: hidden;
   border-radius: 6px;
   position: relative;
-  background-color: var(--marfim);
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border);
 }
 
 .dl-thumb-scaler {
@@ -430,7 +549,6 @@ html, body {
   pointer-events: none;
 }
 
-/* Sandbox invisível fora da tela para exportação nítida */
 #export-sandbox {
   position: fixed;
   left: -99999px;
@@ -451,7 +569,7 @@ html, body {
   background-color: var(--marfim);
   color: var(--azul-petroleo);
   font-family: 'The Seasons', serif;
-  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -540,11 +658,11 @@ html, body {
 }
 
 /* ==========================================================================
-   7. SELETOR DE IMAGENS (BARRA LATERAL + SLOTS CLICÁVEIS NO SLIDE)
+   7. SELETOR DE IMAGENS (BARRA LATERAL + SLOTS CLICÁVEIS)
    ========================================================================== */
 .media-card {
-  background-color: #465158;
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background-color: var(--ui-card);
+  border: 2px solid var(--ui-border);
   border-radius: 10px;
   overflow: hidden;
   max-height: 185px;
@@ -562,7 +680,7 @@ html, body {
 
 .media-empty {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--ui-text-muted);
 }
 
 .media-row {
@@ -570,7 +688,8 @@ html, body {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  background-color: rgba(0, 0, 0, 0.22);
+  background-color: var(--ui-surface);
+  border: 1px solid var(--ui-border);
   padding: 7px 10px;
   border-radius: 7px;
 }
@@ -584,12 +703,12 @@ html, body {
 .media-key {
   font-size: 12px;
   font-weight: 700;
-  color: var(--azul-kumon);
+  color: var(--ui-text);
 }
 
 .media-file {
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.78);
+  color: var(--ui-text-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -602,13 +721,12 @@ html, body {
   flex-shrink: 0;
 }
 
-/* Estilo padrão para espaços de foto/PNG dentro dos slides */
 .foto-slot {
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
-  background-color: rgba(143, 206, 232, 0.14);
-  border: 2px dashed rgba(178, 148, 98, 0.75);
+  background-color: rgba(0, 34, 240, 0.12);
+  border: 2px dashed var(--cor-vermelho);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -627,10 +745,10 @@ html, body {
 }
 
 .foto-slot .slot-hint {
-  font-family: sans-serif;
+  font-family: var(--fonte-ui);
   font-size: 24px;
-  color: var(--dourado);
-  background-color: rgba(20, 26, 30, 0.65);
+  color: #FFFFFF;
+  background-color: rgba(0, 0, 0, 0.72);
   padding: 12px 24px;
   border-radius: 999px;
   pointer-events: none;
@@ -645,6 +763,6 @@ html, body {
 }
 
 .img-clickable:hover {
-  outline: 4px solid var(--azul-kumon);
+  outline: 4px solid var(--cor-azul);
   outline-offset: -4px;
 }

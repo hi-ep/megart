@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Megart — Design com HTML e CSS</title>
+
+  <!-- Aplica o tema salvo antes da página aparecer (evita piscar a tela) -->
+  <script>
+    (function () {
+      const tema = localStorage.getItem('megart_tema');
+      if (tema === 'escuro' || tema === 'cinza' || tema === 'claro') {
+        document.documentElement.setAttribute('data-theme', tema);
+      }
+    })();
+  </script>
+
+  <style>
+    /* CORES FIXAS (VERMELHO E AZUL) + FONTE COMIC SANS */
+    :root {
+      --cor-vermelho: #E00010;
+      --cor-azul: #0022F0;
+      --fonte-ui: 'Comic Sans MS', 'Comic Sans', cursive, sans-serif;
+    }
+
+    /* MODO ESCURO (ALTO CONTRASTE: PRETO PURO + BRANCO PURO) */
+    :root,
+    [data-theme="escuro"] {
+      --bg: #000000;
+      --card: #000000;
+      --text: #FFFFFF;
+      --text-muted: #E5E5E5;
+      --border: #555555;
+      --dot-grid: rgba(255, 255, 255, 0.14);
+      --tema-dot: #000000;
+      --tema-dot-border: #FFFFFF;
+    }
+
+    /* MODO CINZA (CONFORTO OCULAR: SEM ALTO CONTRASTE) */
+    [data-theme="cinza"] {
+      --bg: #232325;
+      --card: #2E2E32;
+      --text: #CCCCCC;
+      --text-muted: #A8A8AE;
+      --border: #4D4D54;
+      --dot-grid: rgba(204, 204, 204, 0.08);
+      --tema-dot: #7A7A82;
+      --tema-dot-border: #CCCCCC;
+    }
+
+    /* MODO CLARO (BRANCO COMUM + LETRAS PRETAS ESCURAS) */
+    [data-theme="claro"] {
+      --bg: #FFFFFF;
+      --card: #F6F6F6;
+      --text: #111111;
+      --text-muted: #222222;
+      --border: #C4C4C4;
+      --dot-grid: rgba(0, 0, 0, 0.1);
+      --tema-dot: #FFFFFF;
+      --tema-dot-border: #111111;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body, button, a {
+      font-family: var(--fonte-ui);
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    /* Faixa diagonal fixa vermelho/azul no topo */
+    .faixa-fixa {
+      width: 100%;
+      height: 5px;
+      background: linear-gradient(115deg, var(--cor-vermelho) 0% 50%, var(--cor-azul) 50% 100%);
+      flex-shrink: 0;
+    }
+
+    /* Barra superior com START + botão de tema ao lado */
+    .top-nav {
+      width: 100%;
+      padding: 24px 28px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+    }
+
+    .btn-start {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background-color: var(--cor-azul);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      padding: 11px 26px;
+      border: 2.5px solid var(--cor-vermelho);
+      border-radius: 10px;
+      transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn-start:hover {
+      background-color: var(--cor-vermelho);
+      border-color: var(--cor-azul);
+      transform: translateY(-2px);
+    }
+
+    .btn-tema {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background-color: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 18px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .btn-tema:hover {
+      border-color: var(--cor-azul);
+    }
+
+    .tema-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background-color: var(--tema-dot);
+      border: 2px solid var(--tema-dot-border);
+      flex-shrink: 0;
+    }
+
+    /* Cartão central */
+    .hero-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px 48px;
+    }
+
+    .hero-card {
+      width: 100%;
+      max-width: 680px;
+      background:
+        linear-gradient(var(--card), var(--card)) padding-box,
+        linear-gradient(125deg, var(--cor-vermelho) 0% 50%, var(--cor-azul) 50% 100%) border-box;
+      border: 3px solid transparent;
+      border-radius: 26px;
+      padding: 60px 44px;
+      text-align: center;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
+      animation: surgir 0.5s ease both;
+      transition: background 0.2s ease;
+    }
+
+    .logo-palette {
+      width: 124px;
+      height: auto;
+      margin: 0 auto 24px;
+      display: block;
+    }
+
+    .hero-card h1 {
+      font-size: clamp(30px, 5vw, 46px);
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 18px;
+      color: var(--text);
+    }
+
+    .destaque-megart {
+      display: inline-block;
+      background: linear-gradient(125deg, var(--cor-vermelho) 0% 48%, var(--cor-azul) 48% 100%);
+      color: #FFFFFF;
+      padding: 2px 16px 6px;
+      border-radius: 12px;
+      margin-top: 4px;
+    }
+
+    .hero-card p {
+      font-size: clamp(16px, 2.2vw, 20px);
+      line-height: 1.5;
+      color: var(--text-muted);
+      max-width: 460px;
+      margin: 0 auto;
+    }
+
+    @keyframes surgir {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .top-nav {
+        padding: 18px 18px 0;
+      }
+
+      .hero-card {
+        padding: 44px 24px;
+        border-radius: 20px;
+      }
+    }
+      /* Animações suaves de aumento ao passar o mouse */
+.hero-card {
+  animation: surgir 0.5s ease backwards; /* "backwards" libera o hover depois que o cartão entra */
+  transition: background 0.2s ease, transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.25s ease;
+}
+
+.hero-card:hover {
+  transform: scale(1.025);
+  box-shadow: 0 26px 55px rgba(0, 0, 0, 0.35);
+}
+
+.btn-start {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.btn-start:hover {
+  background-color: var(--cor-vermelho);
+  border-color: var(--cor-azul);
+  transform: translateY(-2px) scale(1.07);
+  box-shadow: 0 8px 22px rgba(224, 0, 16, 0.35);
+}
+
+.btn-start:active {
+  transform: scale(0.96);
+}
+
+.btn-tema {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-tema:hover {
+  border-color: var(--cor-azul);
+  transform: scale(1.06);
+}
+
+.btn-tema:active {
+  transform: scale(0.96);
+}
+
+.logo-palette {
+  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.logo-palette:hover {
+  transform: scale(1.1) rotate(-4deg);
+}
+
+.destaque-megart {
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.destaque-megart:hover {
+  transform: scale(1.05);
+}
+  </style>
+</head>
+<body>
+
+  <div class="faixa-fixa"></div>
+
+  <header class="top-nav">
+    <a href="PaginaEdicao.html" class="btn-start">START</a>
+    <button type="button" id="btn-tema" class="btn-tema" onclick="alternarTema()" title="Clique para alternar entre modo Escuro, Cinza e Claro">
+      <span class="tema-dot" aria-hidden="true"></span>
+      <span id="tema-label">Modo: Escuro</span>
+    </button>
+  </header>
+
+  <main class="hero-wrapper">
+    <section class="hero-card">
+      <svg class="logo-palette" viewBox="0 0 120 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="split-rb" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#E00010"/>
+            <stop offset="50%" stop-color="#E00010"/>
+            <stop offset="50%" stop-color="#0022F0"/>
+            <stop offset="100%" stop-color="#0022F0"/>
+          </linearGradient>
+        </defs>
+        <path d="M58 8C29 8 10 27 10 52C10 75 28 92 52 92C60 92 65 86 65 79C65 75 63 72 63 69C63 65 67 62 72 62H83C99 62 110 51 110 38C110 20 88 8 58 8Z"
+              fill="url(#split-rb)" stroke="var(--text)" stroke-width="2.5"/>
+        <circle cx="34" cy="28" r="5.5" fill="var(--card)"/>
+        <text x="60" y="59" text-anchor="middle" fill="#FFFFFF" font-family="Comic Sans MS, Comic Sans, cursive, sans-serif" font-size="24" font-weight="700">&lt;/&gt;</text>
+      </svg>
+
+      <h1>Bem-vindo à <span class="destaque-megart">Megart!</span></h1>
+      <p>Projete o seu design diretamente com HTML e CSS</p>
+    </section>
+  </main>
+
+  <script>
+    const TEMAS = ['escuro', 'cinza', 'claro'];
+    const NOMES_TEMA = {
+      escuro: 'Modo: Escuro',
+      cinza: 'Modo: Cinza',
+      claro: 'Modo: Claro'
+    };
+
+    function aplicarTema(tema) {
+      const valido = TEMAS.includes(tema) ? tema : 'escuro';
+      document.documentElement.setAttribute('data-theme', valido);
+      localStorage.setItem('megart_tema', valido);
+      const label = document.getElementById('tema-label');
+      if (label) label.textContent = NOMES_TEMA[valido];
+    }
+
+    function alternarTema() {
+      const atual = document.documentElement.getAttribute('data-theme') || 'escuro';
+      const proximo = TEMAS[(TEMAS.indexOf(atual) + 1) % TEMAS.length];
+      aplicarTema(proximo);
+    }
+
+    aplicarTema(document.documentElement.getAttribute('data-theme') || 'escuro');
+  </script>
+
+</body>
+</html>

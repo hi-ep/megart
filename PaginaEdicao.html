@@ -1,22 +1,41 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="escuro">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Site Kumon — Editor de Posts</title>
+  <title>Megart — Editor de Posts</title>
 
-  <link rel="stylesheet" href="style.css">
+  <!-- Aplica o tema salvo antes da página aparecer -->
+  <script>
+    (function () {
+      const tema = localStorage.getItem('megart_tema');
+      if (tema === 'escuro' || tema === 'cinza' || tema === 'claro') {
+        document.documentElement.setAttribute('data-theme', tema);
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="EstiloEdicao.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 
   <style id="custom-styles"></style>
 </head>
 <body>
 
+  <div class="faixa-fixa"></div>
+
   <!-- BARRA SUPERIOR -->
   <header class="topbar">
-    <div class="brand">
-      <div class="brand-icon">K</div>
-      <span>Site Kumon</span>
+    <div class="topbar-left">
+      <a href="PaginaInicial.html" class="brand" title="Voltar para a página inicial">
+        <div class="brand-icon">&lt;/&gt;</div>
+        <span>Megart</span>
+      </a>
+
+      <button type="button" id="btn-tema" class="btn-tema" onclick="alternarTema()" title="Clique para alternar entre modo Escuro, Cinza e Claro">
+        <span class="tema-dot" aria-hidden="true"></span>
+        <span id="tema-label">Modo: Escuro</span>
+      </button>
     </div>
 
     <nav class="mode-switch">
@@ -28,7 +47,7 @@
   <!-- ABA 1: CRIAR -->
   <main id="view-criar" class="view-criar">
     <aside class="sidebar">
-      <div class="code-card">
+      <div class="code-card code-html">
         <div class="code-header">
           <label for="html-input">HTML</label>
           <button class="mini-btn" onclick="limparCodigo('html')">Limpar</button>
@@ -36,7 +55,7 @@
         <textarea id="html-input" spellcheck="false" placeholder="Cole aqui os <section class=&quot;slide&quot;>...</section>"></textarea>
       </div>
 
-      <div class="code-card">
+      <div class="code-card code-css">
         <div class="code-header">
           <label for="css-input">CSS</label>
           <button class="mini-btn" onclick="limparCodigo('css')">Limpar</button>
@@ -44,7 +63,6 @@
         <textarea id="css-input" spellcheck="false" placeholder="/* Cole aqui o CSS específico do post (opcional) */"></textarea>
       </div>
 
-      <!-- NOVO: SELETOR DE IMAGENS DO SLIDE ATUAL -->
       <div class="media-card">
         <div class="code-header">
           <label>IMAGENS DESTE SLIDE</label>
@@ -83,7 +101,7 @@
       <div class="download-actions">
         <label class="prefix-group">
           <span>Prefixo:</span>
-          <input type="text" id="file-prefix" value="post5" placeholder="ex: post5">
+          <input type="text" id="file-prefix" value="megart" placeholder="ex: post1">
         </label>
         <button class="action-btn secondary" id="btn-download-selected" onclick="baixarSelecionados()">Baixar Marcados</button>
         <button class="action-btn primary" id="btn-download-all" onclick="baixarTodos()">Baixar Todos</button>
@@ -93,13 +111,31 @@
     <div class="download-grid" id="download-grid"></div>
   </main>
 
-  <!-- Input oculto para abrir o Explorador de Arquivos -->
   <input type="file" id="hidden-file-picker" accept="image/*" class="hidden">
-
-  <!-- Sandbox invisível em escala real (1080x1350) para exportar sem distorção -->
   <div id="export-sandbox" aria-hidden="true"></div>
 
   <script>
+    const TEMAS = ['escuro', 'cinza', 'claro'];
+    const NOMES_TEMA = {
+      escuro: 'Modo: Escuro',
+      cinza: 'Modo: Cinza',
+      claro: 'Modo: Claro'
+    };
+
+    function aplicarTema(tema) {
+      const valido = TEMAS.includes(tema) ? tema : 'escuro';
+      document.documentElement.setAttribute('data-theme', valido);
+      localStorage.setItem('megart_tema', valido);
+      const label = document.getElementById('tema-label');
+      if (label) label.textContent = NOMES_TEMA[valido];
+    }
+
+    function alternarTema() {
+      const atual = document.documentElement.getAttribute('data-theme') || 'escuro';
+      const proximo = TEMAS[(TEMAS.indexOf(atual) + 1) % TEMAS.length];
+      aplicarTema(proximo);
+    }
+
     const htmlInput = document.getElementById('html-input');
     const cssInput = document.getElementById('css-input');
     const customStyles = document.getElementById('custom-styles');
@@ -117,14 +153,70 @@
     let activeIndex = 0;
     let debounceTimer = null;
 
-    // Guarda as imagens escolhidas em memória: { "nome-do-slot": { url: "data:...", name: "foto.png" } }
     const slotImages = {};
     let currentSlotTarget = null;
 
+    const EXEMPLO_INICIAL = `<section class="slide demo-card">
+  <div class="demo-topo">Megart</div>
+  <div class="demo-foto foto-slot" data-img="foto-exemplo">
+    <span class="slot-hint">Clique para escolher uma imagem</span>
+  </div>
+  <div class="demo-texto">
+    <h1>Seu design começa aqui.</h1>
+    <p>Edite o HTML e o CSS na lateral esquerda para montar seus posts em 1080×1350.</p>
+  </div>
+  <div class="demo-rodape">HTML &amp; CSS Studio</div>
+</section>`;
+
+    const CSS_INICIAL = `.demo-card {
+  background: linear-gradient(125deg, #E00010 0% 48%, #0022F0 48% 100%);
+  color: #FFFFFF;
+  padding: 90px 80px;
+  justify-content: space-between;
+  font-family: 'Comic Sans MS', 'Comic Sans', cursive, sans-serif;
+}
+.demo-topo {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.demo-foto {
+  width: 100%;
+  height: 520px;
+  border-radius: 24px;
+  background-color: rgba(0, 0, 0, 0.25);
+  border-color: #FFFFFF;
+}
+.demo-foto .slot-hint {
+  color: #FFFFFF;
+  font-family: 'Comic Sans MS', 'Comic Sans', cursive, sans-serif;
+}
+.demo-texto h1 {
+  font-size: 72px;
+  line-height: 1.15;
+  margin-bottom: 24px;
+}
+.demo-texto p {
+  font-size: 32px;
+  line-height: 1.45;
+}
+.demo-rodape {
+  font-size: 26px;
+  text-align: center;
+  letter-spacing: 1px;
+}`;
+
     window.addEventListener('DOMContentLoaded', () => {
-      htmlInput.value = localStorage.getItem('kumon_html') || '';
-      cssInput.value = localStorage.getItem('kumon_css') || '';
-      prefixInput.value = localStorage.getItem('kumon_prefix') || 'post5';
+      aplicarTema(document.documentElement.getAttribute('data-theme') || 'escuro');
+
+      const savedHtml = localStorage.getItem('kumon_html');
+      const savedCss = localStorage.getItem('kumon_css');
+      const savedPrefix = localStorage.getItem('kumon_prefix');
+
+      htmlInput.value = savedHtml !== null ? savedHtml : EXEMPLO_INICIAL;
+      cssInput.value = savedCss !== null ? savedCss : CSS_INICIAL;
+      prefixInput.value = savedPrefix || 'megart';
       atualizarTudo();
     });
 
@@ -140,7 +232,6 @@
       renderizarGradeDownload();
     });
 
-    // Quando o usuário escolhe uma imagem no explorador de arquivos
     filePicker.addEventListener('change', (e) => {
       const file = e.target.files[0];
       if (!file || !currentSlotTarget) return;
@@ -176,7 +267,6 @@
       renderizarListaMidia();
     }
 
-    // Aplica as imagens escolhidas em qualquer container (palco, miniatura ou exportação)
     function aplicarImagens(container, interativo = false) {
       const slots = container.querySelectorAll('[data-img]');
       slots.forEach((el) => {
@@ -212,7 +302,7 @@
     resizeObserver.observe(canvasArea);
 
     function getPrefix() {
-      return (prefixInput.value.trim() || 'post').replace(/[^a-zA-Z0-9_-]/g, '');
+      return (prefixInput.value.trim() || 'megart').replace(/[^a-zA-Z0-9_-]/g, '');
     }
 
     function trocarAba(aba) {
@@ -299,7 +389,6 @@
         return;
       }
 
-      // Remove chaves duplicadas no mesmo slide
       const uniqueKeys = [...new Set(slots.map(s => s.getAttribute('data-img')))];
 
       uniqueKeys.forEach((key) => {
@@ -434,7 +523,7 @@
         link.href = canvas.toDataURL('image/png', 1.0);
         link.click();
       } catch (erro) {
-        alert('Abra este arquivo usando o "Live Server" no VS Code para liberar o download.');
+        alert('Não foi possível gerar a imagem. Se estiver no VS Code, abra pelo Live Server.');
         console.error(erro);
       } finally {
         exportSandbox.innerHTML = '';
