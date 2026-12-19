@@ -7,7 +7,6 @@
   <link rel="icon" type="image/png" href="favicon.png">
   <link rel="apple-touch-icon" href="favicon.png">
 
-  <!-- Aplica o tema salvo antes da página aparecer -->
   <script>
     (function () {
       const tema = localStorage.getItem('megart_tema');
@@ -19,8 +18,6 @@
 
   <link rel="stylesheet" href="EstiloEdicao.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-
-  <style id="custom-styles"></style>
 </head>
 <body>
 
@@ -138,9 +135,198 @@
       aplicarTema(proximo);
     }
 
+    const BASE_URL = new URL('.', window.location.href).href;
+    const HTML2CANVAS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+
+    // Estilos base em camada de baixa prioridade (só dentro do iframe)
+    // Qualquer CSS colado pelo usuário sobrescreve isso sem usar !important
+    const SLIDE_BASE_CSS = `
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Regular'), local('TheSeasons-Regular'), url('Fontspring-DEMO-theseasons-reg.otf') format('opentype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Italic'), local('TheSeasons-Italic'), url('Fontspring-DEMO-theseasons-it.otf') format('opentype');
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Bold'), local('TheSeasons-Bold'), url('Fontspring-DEMO-theseasons-bd.otf') format('opentype');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Bold Italic'), local('TheSeasons-BoldItalic'), url('Fontspring-DEMO-theseasons-bdit.otf') format('opentype');
+        font-weight: 700;
+        font-style: italic;
+        font-display: swap;
+      }
+
+      @layer megart-base {
+        :root {
+          --azul-petroleo: #294F61;
+          --azul-claro: #8FCEE8;
+          --azul-claro-suave: #E3F3FA;
+          --marfim: #F7F3E8;
+          --areia: #D8C7B1;
+          --dourado: #B29462;
+        }
+        * {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+        }
+        body {
+          font-family: 'The Seasons', serif;
+          color: var(--azul-petroleo);
+        }
+        .slide {
+          width: 1080px;
+          height: 1350px;
+          position: relative;
+          overflow: hidden;
+          background-color: var(--marfim);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .header-tag {
+          position: absolute;
+          top: 48px;
+          left: 76px;
+          font-size: 26px;
+          font-weight: 400;
+          letter-spacing: 0.5px;
+          z-index: 15;
+        }
+        .footer-tag {
+          position: absolute;
+          bottom: 44px;
+          left: 76px;
+          font-size: 24px;
+          font-weight: 400;
+          letter-spacing: 0.8px;
+          z-index: 15;
+        }
+        .footer-tag.centered {
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        .blurred-bg {
+          position: absolute;
+          inset: -24px;
+          background-size: cover;
+          background-position: center center;
+          filter: blur(8px);
+          z-index: 1;
+        }
+        .bg-tint {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(180deg, rgba(41, 79, 97, 0.45) 0%, rgba(41, 79, 97, 0.25) 50%, rgba(41, 79, 97, 0.55) 100%);
+          z-index: 2;
+        }
+        .proof-header, .proof-footer {
+          color: var(--marfim);
+          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+        }
+        .prints-stack {
+          position: relative;
+          z-index: 5;
+          height: 100%;
+          padding: 130px 76px 115px 76px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 38px;
+        }
+        .print-slot {
+          width: 100%;
+          max-width: 900px;
+          background-color: #ffffff;
+          border-radius: 14px;
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 240px;
+        }
+        .print-slot img {
+          width: 100%;
+          height: auto;
+          display: block;
+        }
+        .foto-slot {
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          background-color: rgba(0, 34, 240, 0.12);
+          border: 2px dashed #E00010;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          overflow: hidden;
+        }
+        .foto-slot.png-slot {
+          background-size: contain;
+          background-color: transparent;
+        }
+        .foto-slot.has-img {
+          border: none;
+          background-color: transparent;
+        }
+        .foto-slot .slot-hint {
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 24px;
+          color: #FFFFFF;
+          background-color: rgba(0, 0, 0, 0.72);
+          padding: 12px 24px;
+          border-radius: 999px;
+          pointer-events: none;
+        }
+        .foto-slot.has-img .slot-hint {
+          display: none;
+        }
+        .img-clickable {
+          cursor: pointer;
+        }
+        .img-clickable:hover {
+          outline: 4px solid #0022F0;
+          outline-offset: -4px;
+        }
+      }
+    `;
+
+    // Trava a geometria de html/body dentro do iframe para que regras como
+    // "body { padding: 32px; background: ... }" não cortem nem desloquem o slide
+    const SLIDE_LOCK_CSS = `
+      html, body {
+        width: 1080px !important;
+        height: 1350px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: hidden !important;
+        display: block !important;
+        position: static !important;
+        transform: none !important;
+        background: transparent !important;
+      }
+    `;
+
     const htmlInput = document.getElementById('html-input');
     const cssInput = document.getElementById('css-input');
-    const customStyles = document.getElementById('custom-styles');
     const canvasArea = document.getElementById('canvas-area');
     const canvasViewport = document.getElementById('canvas-viewport');
     const slideTabs = document.getElementById('slide-tabs');
@@ -192,7 +378,7 @@
 }
 .demo-foto .slot-hint {
   color: #FFFFFF;
-  font-family: 'Comic Sans MS', 'Comic Sans', cursive, sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
 }
 .demo-texto h1 {
   font-size: 72px;
@@ -212,9 +398,9 @@
     window.addEventListener('DOMContentLoaded', () => {
       aplicarTema(document.documentElement.getAttribute('data-theme') || 'escuro');
 
-      const savedHtml = localStorage.getItem('kumon_html');
-      const savedCss = localStorage.getItem('kumon_css');
-      const savedPrefix = localStorage.getItem('kumon_prefix');
+      const savedHtml = localStorage.getItem('megart_html');
+      const savedCss = localStorage.getItem('megart_css');
+      const savedPrefix = localStorage.getItem('megart_prefix');
 
       htmlInput.value = savedHtml !== null ? savedHtml : EXEMPLO_INICIAL;
       cssInput.value = savedCss !== null ? savedCss : CSS_INICIAL;
@@ -230,8 +416,14 @@
     htmlInput.addEventListener('input', agendarAtualizacao);
     cssInput.addEventListener('input', agendarAtualizacao);
     prefixInput.addEventListener('input', () => {
-      localStorage.setItem('kumon_prefix', getPrefix());
-      renderizarGradeDownload();
+      localStorage.setItem('megart_prefix', getPrefix());
+      if (!document.getElementById('view-baixar').classList.contains('hidden')) {
+        const prefix = getPrefix();
+        document.querySelectorAll('.dl-card').forEach((card, idx) => {
+          const fn = card.querySelector('.dl-filename');
+          if (fn) fn.textContent = `${prefix}_${String(idx + 1).padStart(2, '0')}.png`;
+        });
+      }
     });
 
     filePicker.addEventListener('change', (e) => {
@@ -251,6 +443,35 @@
       };
       reader.readAsDataURL(file);
     });
+
+    function montarDocumentoIframe(iframe, css, markup, interativo) {
+      const doc = iframe.contentDocument;
+      if (!doc) return null;
+
+      doc.open();
+      doc.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head><body></body></html>');
+      doc.close();
+
+      const base = doc.createElement('base');
+      base.href = BASE_URL;
+      doc.head.appendChild(base);
+
+      const baseStyle = doc.createElement('style');
+      baseStyle.textContent = SLIDE_BASE_CSS;
+      doc.head.appendChild(baseStyle);
+
+      const userStyle = doc.createElement('style');
+      userStyle.textContent = css || '';
+      doc.head.appendChild(userStyle);
+
+      const lockStyle = doc.createElement('style');
+      lockStyle.textContent = SLIDE_LOCK_CSS;
+      doc.head.appendChild(lockStyle);
+
+      doc.body.innerHTML = markup || '';
+      aplicarImagens(doc.body, interativo);
+      return doc;
+    }
 
     function abrirSeletorImagem(slotKey) {
       currentSlotTarget = slotKey;
@@ -331,9 +552,8 @@
       const html = htmlInput.value;
       const css = cssInput.value;
 
-      localStorage.setItem('kumon_html', html);
-      localStorage.setItem('kumon_css', css);
-      customStyles.textContent = css;
+      localStorage.setItem('megart_html', html);
+      localStorage.setItem('megart_css', css);
 
       const temp = document.createElement('div');
       temp.innerHTML = html;
@@ -368,10 +588,16 @@
 
       const stageWrap = document.createElement('div');
       stageWrap.className = 'slide-scaler';
-      stageWrap.innerHTML = slidesHTML[activeIndex];
-      aplicarImagens(stageWrap, true);
 
+      const iframe = document.createElement('iframe');
+      iframe.className = 'slide-iframe';
+      iframe.setAttribute('sandbox', 'allow-same-origin');
+      iframe.title = `Prévia do Slide ${activeIndex + 1}`;
+
+      stageWrap.appendChild(iframe);
       canvasViewport.appendChild(stageWrap);
+
+      montarDocumentoIframe(iframe, cssInput.value, slidesHTML[activeIndex], true);
       ajustarEscalaPalco();
     }
 
@@ -480,17 +706,34 @@
             <span class="dl-filename">${filename}</span>
           </div>
           <div class="dl-thumb-wrap">
-            <div class="dl-thumb-scaler">${markup}</div>
+            <div class="dl-thumb-scaler"></div>
           </div>
           <button class="action-btn secondary dl-single-btn">Baixar este slide</button>
         `;
 
-        aplicarImagens(card.querySelector('.dl-thumb-scaler'), false);
-
         const btnSingle = card.querySelector('.dl-single-btn');
         btnSingle.onclick = () => exportarSlide(idx, btnSingle);
 
+        // Anexa o card ao DOM antes de escrever no iframe (senão contentDocument vem null)
         downloadGrid.appendChild(card);
+
+        const thumbIframe = document.createElement('iframe');
+        thumbIframe.className = 'dl-thumb-iframe';
+        thumbIframe.setAttribute('sandbox', 'allow-same-origin');
+        thumbIframe.title = `Miniatura do Slide ${idx + 1}`;
+        card.querySelector('.dl-thumb-scaler').appendChild(thumbIframe);
+        montarDocumentoIframe(thumbIframe, cssInput.value, markup, false);
+      });
+    }
+
+    function carregarHtml2CanvasNoIframe(doc, win) {
+      if (win.html2canvas) return Promise.resolve(win.html2canvas);
+      return new Promise((resolve, reject) => {
+        const s = doc.createElement('script');
+        s.src = HTML2CANVAS_URL;
+        s.onload = () => resolve(win.html2canvas);
+        s.onerror = () => reject(new Error('Falha ao carregar html2canvas no iframe'));
+        doc.head.appendChild(s);
       });
     }
 
@@ -506,15 +749,35 @@
         botao.disabled = true;
       }
 
-      exportSandbox.innerHTML = markup;
-      aplicarImagens(exportSandbox, false);
-      const slideNode = exportSandbox.querySelector('.slide');
+      const exportIframe = document.createElement('iframe');
+      exportIframe.className = 'export-iframe';
+      exportIframe.setAttribute('aria-hidden', 'true');
+      exportSandbox.innerHTML = '';
+      exportSandbox.appendChild(exportIframe);
 
       try {
-        await document.fonts.ready;
-        const canvas = await html2canvas(slideNode, {
+        const doc = montarDocumentoIframe(exportIframe, cssInput.value, markup, false);
+        const win = exportIframe.contentWindow;
+        const slideNode = doc.querySelector('.slide');
+        if (!slideNode) throw new Error('Slide não encontrado.');
+
+        const h2c = await carregarHtml2CanvasNoIframe(doc, win);
+        await doc.fonts.ready;
+
+        const imgs = Array.from(doc.querySelectorAll('img'));
+        await Promise.all(imgs.map(img =>
+          img.complete ? Promise.resolve() : new Promise(r => { img.onload = img.onerror = r; })
+        ));
+
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const canvas = await h2c(slideNode, {
           width: 1080,
           height: 1350,
+          windowWidth: 1080,
+          windowHeight: 1350,
+          scrollX: 0,
+          scrollY: 0,
           scale: 2,
           useCORS: true,
           backgroundColor: null
