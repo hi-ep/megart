@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Megart — Editor de Posts</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="favicon.png">
+
+  <script>
+    (function () {
+      const tema = localStorage.getItem('megart_tema');
+      if (tema === 'escuro' || tema === 'cinza' || tema === 'claro') {
+        document.documentElement.setAttribute('data-theme', tema);
+      }
+    })();
+  </script>
+
+  <link rel="stylesheet" href="EstiloEdicao.css?v=3">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+</head>
+<body>
+
+  <div class="faixa-fixa"></div>
+
+  <!-- BARRA SUPERIOR -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <a href="PaginaInicial.html" class="brand" title="Voltar para a página inicial">
+        <div class="brand-icon">&lt;/&gt;</div>
+        <span>Megart</span>
+      </a>
+
+      <button type="button" id="btn-tema" class="btn-tema" onclick="alternarTema()" title="Clique para alternar entre modo Escuro, Cinza e Claro">
+        <span class="tema-dot" aria-hidden="true"></span>
+        <span id="tema-label">Modo: Escuro</span>
+      </button>
+    </div>
+
+    <nav class="mode-switch">
+      <button id="tab-baixar" class="mode-btn" onclick="trocarAba('baixar')">Baixar</button>
+      <button id="tab-criar" class="mode-btn active" onclick="trocarAba('criar')">Criar</button>
+    </nav>
+  </header>
+
+  <!-- ABA 1: CRIAR -->
+  <main id="view-criar" class="view-criar">
+    <aside class="sidebar">
+      <div class="code-card code-html">
+        <div class="code-header">
+          <label for="html-input">HTML</label>
+          <button class="mini-btn" onclick="limparCodigo('html')">Limpar</button>
+        </div>
+        <textarea id="html-input" spellcheck="false" placeholder="Cole aqui os <section class=&quot;slide&quot;>...</section>"></textarea>
+      </div>
+
+      <div class="code-card code-css">
+        <div class="code-header">
+          <label for="css-input">CSS</label>
+          <button class="mini-btn" onclick="limparCodigo('css')">Limpar</button>
+        </div>
+        <textarea id="css-input" spellcheck="false" placeholder="/* Cole aqui o CSS específico do post (opcional) */"></textarea>
+      </div>
+
+      <div class="media-card">
+        <div class="code-header">
+          <label>IMAGENS DESTE SLIDE</label>
+          <button class="mini-btn" onclick="limparImagens()">Limpar fotos</button>
+        </div>
+        <div id="media-slots-list" class="media-slots-list">
+          <span class="media-empty">Nenhum espaço de foto neste slide.</span>
+        </div>
+      </div>
+    </aside>
+
+    <section class="workspace">
+      <div class="canvas-area" id="canvas-area">
+        <div class="canvas-viewport" id="canvas-viewport">
+          <div class="empty-state">
+            Cole um <code>&lt;section class="slide"&gt;</code> no bloco de HTML à esquerda.
+          </div>
+        </div>
+      </div>
+
+      <footer class="slide-bar">
+        <div class="slide-tabs" id="slide-tabs"></div>
+        <div class="canvas-meta" id="canvas-meta">1080 × 1350</div>
+      </footer>
+    </section>
+  </main>
+
+  <!-- ABA 2: BAIXAR -->
+  <main id="view-baixar" class="view-baixar hidden">
+    <div class="download-toolbar">
+      <div class="download-head">
+        <div class="download-info">
+          <h2>Exportar Slides em PNG</h2>
+          <p>Defina o nome da publicação/pasta e o nome de cada slide antes de exportar.</p>
+        </div>
+        <div id="download-status" class="download-status" aria-live="polite"></div>
+      </div>
+
+      <div class="download-config">
+        <label class="field-group">
+          <span>Nome da publicação / pasta:</span>
+          <input type="text" id="folder-name" value="megart-publicacao" placeholder="ex: Post Rotina Parnamirim">
+        </label>
+
+        <label class="field-group">
+          <span>Prefixo dos arquivos (opcional):</span>
+          <input type="text" id="file-prefix" value="megart" placeholder="ex: rotina">
+        </label>
+
+        <div class="download-options">
+          <label class="opt-check" title="Adiciona 01_, 02_, etc. para manter a ordem do carrossel">
+            <input type="checkbox" id="opt-number" checked>
+            <span>Numerar (01_, 02_...)</span>
+          </label>
+          <label class="opt-check" title="Ao salvar em pasta ou ZIP, cria uma subpasta com o nome acima">
+            <input type="checkbox" id="opt-subfolder" checked>
+            <span>Criar subpasta com o nome</span>
+          </label>
+          <label class="opt-check" title="Abre a janela para escolher onde salvar no PNG individual e no ZIP (Chrome/Edge)">
+            <input type="checkbox" id="opt-ask-location" checked>
+            <span>Escolher onde salvar</span>
+          </label>
+          <label class="opt-check" title="Salva um arquivo info.txt com nome da publicação, data e lista dos slides">
+            <input type="checkbox" id="opt-readme" checked>
+            <span>Incluir info.txt</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="download-actions">
+        <div class="actions-left">
+          <button type="button" class="mini-btn" id="btn-toggle-all" onclick="alternarMarcarTodos()">Desmarcar todos</button>
+          <button type="button" class="mini-btn" id="btn-pull-titles" onclick="puxarTitulosDosSlides()">Puxar títulos dos slides</button>
+          <button type="button" class="mini-btn" id="btn-clear-names" onclick="limparNomesSlides()">Limpar nomes</button>
+        </div>
+
+        <div class="actions-right">
+          <button type="button" class="action-btn secondary" id="btn-download-selected" onclick="baixarAvulsos()">Baixar avulsos</button>
+          <button type="button" class="action-btn secondary" id="btn-download-zip" onclick="baixarZip()">Baixar ZIP (pasta)</button>
+          <button type="button" class="action-btn primary" id="btn-download-folder" onclick="baixarPastaReal()">Salvar em pasta</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="download-grid" id="download-grid"></div>
+  </main>
+
+  <input type="file" id="hidden-file-picker" accept="image/*" class="hidden">
+  <div id="export-sandbox" aria-hidden="true"></div>
+
+  <script>
+    const TEMAS = ['escuro', 'cinza', 'claro'];
+    const NOMES_TEMA = {
+      escuro: 'Modo: Escuro',
+      cinza: 'Modo: Cinza',
+      claro: 'Modo: Claro'
+    };
+
+    function aplicarTema(tema) {
+      const valido = TEMAS.includes(tema) ? tema : 'escuro';
+      document.documentElement.setAttribute('data-theme', valido);
+      localStorage.setItem('megart_tema', valido);
+      const label = document.getElementById('tema-label');
+      if (label) label.textContent = NOMES_TEMA[valido];
+    }
+
+    function alternarTema() {
+      const atual = document.documentElement.getAttribute('data-theme') || 'escuro';
+      const proximo = TEMAS[(TEMAS.indexOf(atual) + 1) % TEMAS.length];
+      aplicarTema(proximo);
+    }
+
+    const BASE_URL = new URL('.', window.location.href).href;
+    const HTML2CANVAS_URL = 'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js';
+
+    const SLIDE_BASE_CSS = `
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Regular'), local('TheSeasons-Regular'), url('Fontspring-DEMO-theseasons-reg.otf') format('opentype');
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Italic'), local('TheSeasons-Italic'), url('Fontspring-DEMO-theseasons-it.otf') format('opentype');
+        font-weight: 400;
+        font-style: italic;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Bold'), local('TheSeasons-Bold'), url('Fontspring-DEMO-theseasons-bd.otf') format('opentype');
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: 'The Seasons';
+        src: local('The Seasons Bold Italic'), local('TheSeasons-BoldItalic'), url('Fontspring-DEMO-theseasons-bdit.otf') format('opentype');
+        font-weight: 700;
+        font-style: italic;
+        font-display: swap;
+      }
+
+      @layer megart-base {
+        :root {
+          --azul-petroleo: #294F61;
+          --azul-claro: #8FCEE8;
+          --azul-claro-suave: #E3F3FA;
+          --marfim: #F7F3E8;
+          --areia: #D8C7B1;
+          --dourado: #B29462;
+        }
+        * {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+        }
+        body {
+          font-family: 'The Seasons', serif;
+          color: var(--azul-petroleo);
+        }
+        .slide {
+          width: 1080px;
+          height: 1350px;
+          position: relative;
+          overflow: hidden;
+          background-color: var(--marfim);
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        .header-tag {
+          position: absolute;
+          top: 48px;
+          left: 76px;
+          font-size: 26px;
+          font-weight: 400;
+          letter-spacing: 0.5px;
+          z-index: 15;
+        }
+        .footer-tag {
+          position: absolute;
+          bottom: 44px;
+          left: 76px;
+          font-size: 24px;
+          font-weight: 400;
+          letter-spacing: 0.8px;
+          z-index: 15;
+        }
+        .footer-tag.centered {
+          left: 50%;
+          transform: translateX(-50%);
+        }
+        .blurred-bg {
+          position: absolute;
+          inset: -24px;
+          background-size: cover;
+          background-position: center center;
+          filter: blur(8px);
+          z-index: 1;
+        }
+        .bg-tint {
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(180deg, rgba(41, 79, 97, 0.45) 0%, rgba(41, 79, 97, 0.25) 50%, rgba(41, 79, 97, 0.55) 100%);
+          z-index: 2;
+        }
+        .proof-header, .proof-footer {
+          color: var(--marfim);
+          text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+        }
+        .prints-stack {
+          position: relative;
+          z-index: 5;
+          height: 100%;
+          padding: 130px 76px 115px 76px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          gap: 38px;
+        }
+        .print-slot {
+          width: 100%;
+          max-width: 900px;
+          background-color: #ffffff;
+          border-radius: 14px;
+          box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+          overflow: hidden;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 240px;
+        }
+        .print-slot img {
+          width: 100%;
+          height: auto;
+          display: block;
+        }
+        .foto-slot {
+          background-size: cover;
+          background-position: center;
+          background-repeat: no-repeat;
+          background-color: rgba(0, 34, 240, 0.12);
+          border: 2px dashed #E00010;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          overflow: hidden;
+        }
+        .foto-slot.png-slot {
+          background-size: contain;
+          background-color: transparent;
+        }
+        .foto-slot.has-img {
+          border: none;
+          background-color: transparent;
+        }
+        .foto-slot .slot-hint {
+          font-family: Arial, Helvetica, sans-serif;
+          font-size: 24px;
+          color: #FFFFFF;
+          background-color: rgba(0, 0, 0, 0.72);
+          padding: 12px 24px;
+          border-radius: 999px;
+          pointer-events: none;
+        }
+        .foto-slot.has-img .slot-hint {
+          display: none;
+        }
+        .img-clickable {
+          cursor: pointer;
+        }
+        .img-clickable:hover {
+          outline: 4px solid #0022F0;
+          outline-offset: -4px;
+        }
+      }
+    `;
+
+    const SLIDE_LOCK_CSS = `
+      html, body {
+        width: 1080px !important;
+        height: 1350px !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: 0 !important;
+        overflow: hidden !important;
+        display: block !important;
+        position: static !important;
+        transform: none !important;
+        background: transparent !important;
+      }
+    `;
+
+    const htmlInput = document.getElementById('html-input');
+    const cssInput = document.getElementById('css-input');
+    const canvasArea = document.getElementById('canvas-area');
+    const canvasViewport = document.getElementById('canvas-viewport');
+    const slideTabs = document.getElementById('slide-tabs');
+    const canvasMeta = document.getElementById('canvas-meta');
+    const downloadGrid = document.getElementById('download-grid');
+    const downloadStatus = document.getElementById('download-status');
+    const folderNameInput = document.getElementById('folder-name');
+    const prefixInput = document.getElementById('file-prefix');
+    const optNumber = document.getElementById('opt-number');
+    const optSubfolder = document.getElementById('opt-subfolder');
+    const optAskLocation = document.getElementById('opt-ask-location');
+    const optReadme = document.getElementById('opt-readme');
+    const exportSandbox = document.getElementById('export-sandbox');
+    const mediaSlotsList = document.getElementById('media-slots-list');
+    const filePicker = document.getElementById('hidden-file-picker');
+
+    let slidesHTML = [];
+    let slideNames = {};
+    let activeIndex = 0;
+    let debounceTimer = null;
+    let exportando = false;
+
+    const slotImages = {};
+    let currentSlotTarget = null;
+
+    const EXEMPLO_INICIAL = `<section class="slide demo-card">
+  <div class="demo-topo">Megart</div>
+  <div class="demo-foto foto-slot" data-img="foto-exemplo">
+    <span class="slot-hint">Clique para escolher uma imagem</span>
+  </div>
+  <div class="demo-texto">
+    <h1>Seu design começa aqui.</h1>
+    <p>Edite o HTML e o CSS na lateral esquerda para montar seus posts em 1080×1350.</p>
+  </div>
+  <div class="demo-rodape">HTML &amp; CSS Studio</div>
+</section>`;
+
+    const CSS_INICIAL = `.demo-card {
+  background: linear-gradient(125deg, #E00010 0% 48%, #0022F0 48% 100%);
+  color: #FFFFFF;
+  padding: 90px 80px;
+  justify-content: space-between;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.demo-topo {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+}
+.demo-foto {
+  width: 100%;
+  height: 520px;
+  border-radius: 24px;
+  background-color: rgba(0, 0, 0, 0.25);
+  border-color: #FFFFFF;
+}
+.demo-foto .slot-hint {
+  color: #FFFFFF;
+  font-family: Arial, Helvetica, sans-serif;
+}
+.demo-texto h1 {
+  font-size: 72px;
+  line-height: 1.15;
+  margin-bottom: 24px;
+}
+.demo-texto p {
+  font-size: 32px;
+  line-height: 1.45;
+}
+.demo-rodape {
+  font-size: 26px;
+  text-align: center;
+  letter-spacing: 1px;
+}`;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      aplicarTema(document.documentElement.getAttribute('data-theme') || 'escuro');
+
+      const savedHtml = localStorage.getItem('megart_html');
+      const savedCss = localStorage.getItem('megart_css');
+      const savedFolder = localStorage.getItem('megart_folder_name');
+      const savedPrefix = localStorage.getItem('megart_prefix');
+
+      try {
+        slideNames = JSON.parse(localStorage.getItem('megart_slide_names') || '{}') || {};
+      } catch {
+        slideNames = {};
+      }
+
+      try {
+        const opts = JSON.parse(localStorage.getItem('megart_dl_opts') || '{}') || {};
+        if (typeof opts.number === 'boolean') optNumber.checked = opts.number;
+        if (typeof opts.subfolder === 'boolean') optSubfolder.checked = opts.subfolder;
+        if (typeof opts.askLocation === 'boolean') optAskLocation.checked = opts.askLocation;
+        if (typeof opts.readme === 'boolean') optReadme.checked = opts.readme;
+      } catch {}
+
+      htmlInput.value = savedHtml !== null ? savedHtml : EXEMPLO_INICIAL;
+      cssInput.value = savedCss !== null ? savedCss : CSS_INICIAL;
+      folderNameInput.value = savedFolder !== null ? savedFolder : 'megart-publicacao';
+      prefixInput.value = savedPrefix !== null ? savedPrefix : 'megart';
+
+      atualizarTudo();
+    });
+
+    function agendarAtualizacao() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(atualizarTudo, 300);
+    }
+
+    htmlInput.addEventListener('input', agendarAtualizacao);
+    cssInput.addEventListener('input', agendarAtualizacao);
+
+    [folderNameInput, prefixInput].forEach((el) => {
+      el.addEventListener('input', () => {
+        salvarConfigExport();
+        atualizarPreviewsNomes();
+      });
+    });
+
+    [optNumber, optSubfolder, optAskLocation, optReadme].forEach((el) => {
+      el.addEventListener('change', () => {
+        salvarConfigExport();
+        atualizarPreviewsNomes();
+      });
+    });
+
+    function salvarConfigExport() {
+      localStorage.setItem('megart_folder_name', folderNameInput.value);
+      localStorage.setItem('megart_prefix', prefixInput.value);
+      localStorage.setItem('megart_slide_names', JSON.stringify(slideNames));
+      localStorage.setItem('megart_dl_opts', JSON.stringify({
+        number: optNumber.checked,
+        subfolder: optSubfolder.checked,
+        askLocation: optAskLocation.checked,
+        readme: optReadme.checked
+      }));
+    }
+
+    function sanitizarNome(valor, fallback = '') {
+      const limpo = String(valor || '')
+        .replace(/[<>:"/\\|?*\x00-\x1F]/g, '-')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[. ]+$/g, '');
+      return limpo || fallback;
+    }
+
+    function getFolderName() {
+      return sanitizarNome(folderNameInput.value, 'megart-publicacao');
+    }
+
+    function montarNomeBase(idx) {
+      const prefixo = sanitizarNome(prefixInput.value, '');
+      const nomeSlide = sanitizarNome(slideNames[idx], '');
+      const digits = Math.max(2, String(slidesHTML.length).length);
+      const num = String(idx + 1).padStart(digits, '0');
+
+      if (!prefixo && !nomeSlide) return `slide_${num}.png`;
+
+      const partes = [];
+      if (prefixo) partes.push(prefixo);
+      if (optNumber.checked) partes.push(num);
+      if (nomeSlide) partes.push(nomeSlide);
+
+      return `${partes.join('_')}.png`;
+    }
+
+    function resolverMapaDeNomes(indices) {
+      const usados = new Set();
+      return indices.map((idx) => {
+        const bruto = montarNomeBase(idx);
+        const semExt = bruto.slice(0, -4);
+        let candidato = bruto;
+        let contador = 2;
+
+        while (usados.has(candidato.toLowerCase())) {
+          candidato = `${semExt}_${contador}.png`;
+          contador++;
+        }
+
+        usados.add(candidato.toLowerCase());
+        return { index: idx, filename: candidato };
+      });
+    }
+
+    function atualizarPreviewsNomes() {
+      const todos = slidesHTML.map((_, i) => i);
+      const mapa = resolverMapaDeNomes(todos);
+      document.querySelectorAll('.dl-card').forEach((card) => {
+        const idx = Number(card.dataset.index);
+        const item = mapa[idx];
+        const fn = card.querySelector('.dl-filename');
+        if (fn && item) {
+          fn.textContent = item.filename;
+          fn.title = item.filename;
+        }
+      });
+    }
+
+    function definirStatus(texto, tipo = '') {
+      downloadStatus.textContent = texto || '';
+      downloadStatus.className = 'download-status' + (tipo ? ` is-${tipo}` : '');
+    }
+
+    function puxarTitulosDosSlides() {
+      slidesHTML.forEach((markup, idx) => {
+        const temp = document.createElement('div');
+        temp.innerHTML = markup;
+        const el = temp.querySelector('h1, .headline, .title, h2, .eyebrow, .demo-topo');
+        if (el) {
+          const texto = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 40);
+          if (texto) slideNames[idx] = sanitizarNome(texto, '');
+        }
+      });
+      salvarConfigExport();
+      document.querySelectorAll('.dl-name-input').forEach((input) => {
+        const idx = Number(input.dataset.index);
+        input.value = slideNames[idx] || '';
+      });
+      atualizarPreviewsNomes();
+      definirStatus('Títulos copiados para os nomes dos slides.', 'ok');
+    }
+
+    function limparNomesSlides() {
+      slideNames = {};
+      salvarConfigExport();
+      document.querySelectorAll('.dl-name-input').forEach((input) => {
+        input.value = '';
+      });
+      atualizarPreviewsNomes();
+      definirStatus('Nomes individuais limpos.');
+    }
+
+    function getIndicesMarcados() {
+      return Array.from(document.querySelectorAll('.slide-checkbox:checked'))
+        .map(el => Number(el.dataset.index));
+    }
+
+    function alternarMarcarTodos() {
+      const boxes = Array.from(document.querySelectorAll('.slide-checkbox'));
+      if (!boxes.length) return;
+      const todosMarcados = boxes.every(b => b.checked);
+      boxes.forEach(b => { b.checked = !todosMarcados; });
+      atualizarEstadoBotoes();
+    }
+
+    function atualizarEstadoBotoes() {
+      const boxes = Array.from(document.querySelectorAll('.slide-checkbox'));
+      const qtdMarcados = boxes.filter(b => b.checked).length;
+      const semSlides = slidesHTML.length === 0;
+
+      const btnAll = document.getElementById('btn-download-selected');
+      const btnZip = document.getElementById('btn-download-zip');
+      const btnFolder = document.getElementById('btn-download-folder');
+      const btnToggle = document.getElementById('btn-toggle-all');
+      const btnPull = document.getElementById('btn-pull-titles');
+      const btnClear = document.getElementById('btn-clear-names');
+
+      const bloquearExport = exportando || qtdMarcados === 0;
+      btnAll.disabled = bloquearExport;
+      btnZip.disabled = bloquearExport;
+      btnFolder.disabled = bloquearExport;
+
+      btnAll.textContent = qtdMarcados ? `Baixar avulsos (${qtdMarcados})` : 'Baixar avulsos';
+      btnZip.textContent = qtdMarcados ? `Baixar ZIP (${qtdMarcados})` : 'Baixar ZIP (pasta)';
+      btnFolder.textContent = qtdMarcados ? `Salvar em pasta (${qtdMarcados})` : 'Salvar em pasta';
+
+      btnToggle.disabled = exportando || semSlides;
+      btnPull.disabled = exportando || semSlides;
+      btnClear.disabled = exportando || semSlides;
+      btnToggle.textContent = (!semSlides && qtdMarcados === boxes.length) ? 'Desmarcar todos' : 'Marcar todos';
+
+      document.querySelectorAll('.dl-single-btn').forEach((btn) => {
+        btn.disabled = exportando;
+      });
+    }
+
+    filePicker.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file || !currentSlotTarget) return;
+
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        slotImages[currentSlotTarget] = {
+          url: ev.target.result,
+          name: file.name
+        };
+        currentSlotTarget = null;
+        filePicker.value = '';
+        renderizarPalco();
+        renderizarListaMidia();
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function montarDocumentoIframe(iframe, css, markup, interativo) {
+      const doc = iframe.contentDocument;
+      if (!doc) return null;
+
+      doc.open();
+      doc.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"></head><body></body></html>');
+      doc.close();
+
+      const base = doc.createElement('base');
+      base.href = BASE_URL;
+      doc.head.appendChild(base);
+
+      const baseStyle = doc.createElement('style');
+      baseStyle.textContent = SLIDE_BASE_CSS;
+      doc.head.appendChild(baseStyle);
+
+      const userStyle = doc.createElement('style');
+      userStyle.textContent = css || '';
+      doc.head.appendChild(userStyle);
+
+      const lockStyle = doc.createElement('style');
+      lockStyle.textContent = SLIDE_LOCK_CSS;
+      doc.head.appendChild(lockStyle);
+
+      doc.body.innerHTML = markup || '';
+      aplicarImagens(doc.body, interativo);
+      return doc;
+    }
+
+    function abrirSeletorImagem(slotKey) {
+      currentSlotTarget = slotKey;
+      filePicker.click();
+    }
+
+    function removerImagemSlot(slotKey) {
+      delete slotImages[slotKey];
+      renderizarPalco();
+      renderizarListaMidia();
+    }
+
+    function limparImagens() {
+      Object.keys(slotImages).forEach(k => delete slotImages[k]);
+      renderizarPalco();
+      renderizarListaMidia();
+    }
+
+    function aplicarImagens(container, interativo = false) {
+      const slots = container.querySelectorAll('[data-img]');
+      slots.forEach((el) => {
+        const key = el.getAttribute('data-img');
+        const imgData = slotImages[key];
+
+        if (imgData) {
+          if (el.tagName === 'IMG') {
+            el.src = imgData.url;
+          } else {
+            el.style.backgroundImage = `url("${imgData.url}")`;
+          }
+          el.classList.add('has-img');
+        } else {
+          if (el.tagName !== 'IMG') {
+            el.style.backgroundImage = '';
+          }
+          el.classList.remove('has-img');
+        }
+
+        if (interativo) {
+          el.classList.add('img-clickable');
+          el.title = `Clique para escolher imagem (${key})`;
+          el.onclick = (e) => {
+            e.stopPropagation();
+            abrirSeletorImagem(key);
+          };
+        }
+      });
+    }
+
+    const resizeObserver = new ResizeObserver(() => ajustarEscalaPalco());
+    resizeObserver.observe(canvasArea);
+
+    function trocarAba(aba) {
+      const isCriar = aba === 'criar';
+      document.getElementById('view-criar').classList.toggle('hidden', !isCriar);
+      document.getElementById('view-baixar').classList.toggle('hidden', isCriar);
+      document.getElementById('tab-criar').classList.toggle('active', isCriar);
+      document.getElementById('tab-baixar').classList.toggle('active', !isCriar);
+
+      if (isCriar) {
+        ajustarEscalaPalco();
+      } else {
+        definirStatus('');
+        renderizarGradeDownload();
+      }
+    }
+
+    function limparCodigo(tipo) {
+      if (tipo === 'html') htmlInput.value = '';
+      if (tipo === 'css') cssInput.value = '';
+      atualizarTudo();
+    }
+
+    function atualizarTudo() {
+      const html = htmlInput.value;
+      const css = cssInput.value;
+
+      localStorage.setItem('megart_html', html);
+      localStorage.setItem('megart_css', css);
+
+      const temp = document.createElement('div');
+      temp.innerHTML = html;
+      const nodes = Array.from(temp.querySelectorAll('.slide'));
+
+      slidesHTML = nodes.map((node, i) => {
+        if (!node.id) node.id = `slide-${i + 1}`;
+        return node.outerHTML;
+      });
+
+      if (activeIndex >= slidesHTML.length) {
+        activeIndex = Math.max(0, slidesHTML.length - 1);
+      }
+
+      renderizarPalco();
+      renderizarAbasSlides();
+      renderizarListaMidia();
+
+      if (!document.getElementById('view-baixar').classList.contains('hidden')) {
+        renderizarGradeDownload();
+      }
+    }
+
+    function renderizarPalco() {
+      canvasViewport.innerHTML = '';
+
+      if (!slidesHTML.length) {
+        canvasViewport.innerHTML = '<div class="empty-state">Cole um <code>&lt;section class="slide"&gt;</code> no bloco de HTML à esquerda.</div>';
+        canvasMeta.textContent = '0 slides';
+        return;
+      }
+
+      const stageWrap = document.createElement('div');
+      stageWrap.className = 'slide-scaler';
+
+      const iframe = document.createElement('iframe');
+      iframe.className = 'slide-iframe';
+      iframe.setAttribute('sandbox', 'allow-same-origin');
+      iframe.title = `Prévia do Slide ${activeIndex + 1}`;
+
+      stageWrap.appendChild(iframe);
+      canvasViewport.appendChild(stageWrap);
+
+      montarDocumentoIframe(iframe, cssInput.value, slidesHTML[activeIndex], true);
+      ajustarEscalaPalco();
+    }
+
+    function renderizarListaMidia() {
+      mediaSlotsList.innerHTML = '';
+      if (!slidesHTML.length) {
+        mediaSlotsList.innerHTML = '<span class="media-empty">Nenhum slide ativo.</span>';
+        return;
+      }
+
+      const temp = document.createElement('div');
+      temp.innerHTML = slidesHTML[activeIndex];
+      const slots = Array.from(temp.querySelectorAll('[data-img]'));
+
+      if (!slots.length) {
+        mediaSlotsList.innerHTML = '<span class="media-empty">Este slide não tem espaços de foto.</span>';
+        return;
+      }
+
+      const uniqueKeys = [...new Set(slots.map(s => s.getAttribute('data-img')))];
+
+      uniqueKeys.forEach((key) => {
+        const imgData = slotImages[key];
+        const row = document.createElement('div');
+        row.className = 'media-row';
+
+        row.innerHTML = `
+          <div class="media-info">
+            <span class="media-key">${key}</span>
+            <span class="media-file">${imgData ? imgData.name : 'Sem imagem'}</span>
+          </div>
+          <div class="media-btns">
+            <button class="mini-btn pick-btn">${imgData ? 'Trocar' : 'Escolher'}</button>
+            ${imgData ? '<button class="mini-btn del-btn">×</button>' : ''}
+          </div>
+        `;
+
+        row.querySelector('.pick-btn').onclick = () => abrirSeletorImagem(key);
+        const delBtn = row.querySelector('.del-btn');
+        if (delBtn) delBtn.onclick = () => removerImagemSlot(key);
+
+        mediaSlotsList.appendChild(row);
+      });
+    }
+
+    function ajustarEscalaPalco() {
+      const scaler = canvasViewport.querySelector('.slide-scaler');
+      if (!scaler) return;
+
+      const pad = 48;
+      const availW = Math.max(200, canvasArea.clientWidth - pad);
+      const availH = Math.max(200, canvasArea.clientHeight - pad);
+      const scale = Math.min(availW / 1080, availH / 1350, 1);
+
+      scaler.style.transform = `scale(${scale})`;
+      canvasViewport.style.width = `${Math.round(1080 * scale)}px`;
+      canvasViewport.style.height = `${Math.round(1350 * scale)}px`;
+
+      canvasMeta.textContent = `Slide ${activeIndex + 1} de ${slidesHTML.length} • ${Math.round(scale * 100)}%`;
+    }
+
+    function renderizarAbasSlides() {
+      slideTabs.innerHTML = '';
+
+      slidesHTML.forEach((_, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `slide-tab ${idx === activeIndex ? 'active' : ''}`;
+        btn.textContent = `Slide ${idx + 1}`;
+        btn.onclick = () => {
+          activeIndex = idx;
+          renderizarPalco();
+          renderizarAbasSlides();
+          renderizarListaMidia();
+        };
+        slideTabs.appendChild(btn);
+      });
+    }
+
+    function renderizarGradeDownload() {
+      downloadGrid.innerHTML = '';
+
+      if (!slidesHTML.length) {
+        downloadGrid.innerHTML = '<div class="empty-state">Nenhum slide encontrado. Volte na aba <strong>Criar</strong> e cole seu HTML.</div>';
+        atualizarEstadoBotoes();
+        return;
+      }
+
+      const mapa = resolverMapaDeNomes(slidesHTML.map((_, i) => i));
+
+      slidesHTML.forEach((markup, idx) => {
+        const filename = mapa[idx].filename;
+        const card = document.createElement('div');
+        card.className = 'dl-card';
+        card.dataset.index = String(idx);
+
+        card.innerHTML = `
+          <div class="dl-card-head">
+            <label class="dl-check">
+              <input type="checkbox" class="slide-checkbox" data-index="${idx}" checked>
+              <span>Slide ${idx + 1}</span>
+            </label>
+          </div>
+          <div class="dl-thumb-wrap">
+            <div class="dl-thumb-scaler"></div>
+          </div>
+          <div class="dl-name-group">
+            <input type="text" class="dl-name-input" data-index="${idx}" placeholder="Nome do slide (ex: capa)">
+            <span class="dl-filename"></span>
+          </div>
+          <button type="button" class="action-btn secondary dl-single-btn">Baixar PNG</button>
+        `;
+
+        const checkbox = card.querySelector('.slide-checkbox');
+        checkbox.addEventListener('change', atualizarEstadoBotoes);
+
+        const nameInput = card.querySelector('.dl-name-input');
+        nameInput.value = slideNames[idx] || '';
+        nameInput.addEventListener('input', () => {
+          slideNames[idx] = nameInput.value;
+          salvarConfigExport();
+          atualizarPreviewsNomes();
+        });
+
+        const fnEl = card.querySelector('.dl-filename');
+        fnEl.textContent = filename;
+        fnEl.title = filename;
+
+        const btnSingle = card.querySelector('.dl-single-btn');
+        btnSingle.onclick = () => exportarSlideIndividual(idx, btnSingle);
+
+        downloadGrid.appendChild(card);
+
+        const thumbIframe = document.createElement('iframe');
+        thumbIframe.className = 'dl-thumb-iframe';
+        thumbIframe.setAttribute('sandbox', 'allow-same-origin');
+        thumbIframe.title = `Miniatura do Slide ${idx + 1}`;
+        card.querySelector('.dl-thumb-scaler').appendChild(thumbIframe);
+        montarDocumentoIframe(thumbIframe, cssInput.value, markup, false);
+      });
+
+      atualizarEstadoBotoes();
+    }
+
+    function carregarHtml2CanvasNoIframe(doc, win) {
+      if (win.html2canvas) return Promise.resolve(win.html2canvas);
+      return new Promise((resolve, reject) => {
+        const s = doc.createElement('script');
+        s.src = HTML2CANVAS_URL;
+        s.onload = () => resolve(win.html2canvas);
+        s.onerror = () => reject(new Error('Falha ao carregar html2canvas no iframe'));
+        doc.head.appendChild(s);
+      });
+    }
+
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        if (canvas.toBlob) {
+          canvas.toBlob((blob) => {
+            if (blob) resolve(blob);
+            else reject(new Error('Falha ao converter o slide em PNG.'));
+          }, 'image/png', 1.0);
+        } else {
+          fetch(canvas.toDataURL('image/png', 1.0))
+            .then(r => r.blob())
+            .then(resolve)
+            .catch(reject);
+        }
+      });
+    }
+
+    async function gerarBlobSlide(index) {
+      const markup = slidesHTML[index];
+      if (!markup) throw new Error('Slide não encontrado.');
+
+      const exportIframe = document.createElement('iframe');
+      exportIframe.className = 'export-iframe';
+      exportIframe.setAttribute('aria-hidden', 'true');
+      exportSandbox.innerHTML = '';
+      exportSandbox.appendChild(exportIframe);
+
+      try {
+        const doc = montarDocumentoIframe(exportIframe, cssInput.value, markup, false);
+        const win = exportIframe.contentWindow;
+        const slideNode = doc.querySelector('.slide');
+        if (!slideNode) throw new Error('Elemento .slide não encontrado.');
+
+        const h2c = await carregarHtml2CanvasNoIframe(doc, win);
+        await doc.fonts.ready;
+
+        const imgs = Array.from(doc.querySelectorAll('img'));
+        await Promise.all(imgs.map(img =>
+          img.complete ? Promise.resolve() : new Promise(r => { img.onload = img.onerror = r; })
+        ));
+
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+        const canvas = await h2c(slideNode, {
+          width: 1080,
+          height: 1350,
+          windowWidth: 1080,
+          windowHeight: 1350,
+          scrollX: 0,
+          scrollY: 0,
+          scale: 2,
+          useCORS: true,
+          backgroundColor: null
+        });
+
+        return await canvasToBlob(canvas);
+      } finally {
+        exportSandbox.innerHTML = '';
+      }
+    }
+
+    function gerarResumoTxt(itens, nomePasta) {
+      const linhas = [
+        `Publicação / Pasta: ${nomePasta}`,
+        `Data de exportação: ${new Date().toLocaleString('pt-BR')}`,
+        `Quantidade de slides: ${itens.length}`,
+        '',
+        'Arquivos incluídos:'
+      ];
+      itens.forEach((item) => {
+        linhas.push(`- Slide ${item.index + 1}: ${item.filename}`);
+      });
+      return linhas.join('\n');
+    }
+
+    async function escreverBlobNoHandle(fileHandle, blob) {
+      const writable = await fileHandle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+    }
+
+    function baixarBlobViaLink(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = url;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    // 1. INDIVIDUAL
+    async function exportarSlideIndividual(index, botao) {
+      if (exportando) return;
+      const mapa = resolverMapaDeNomes(slidesHTML.map((_, i) => i));
+      const filename = mapa[index]?.filename || `slide_${index + 1}.png`;
+
+      // Abre a janela "Salvar como" ANTES do processamento assíncrono (exigência do navegador)
+      let saveHandle = null;
+      if (optAskLocation.checked && 'showSaveFilePicker' in window) {
+        try {
+          saveHandle = await window.showSaveFilePicker({
+            suggestedName: filename,
+            types: [{
+              description: 'Imagem PNG',
+              accept: { 'image/png': ['.png'] }
+            }]
+          });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            definirStatus('Salvamento cancelado.');
+            return;
+          }
+          saveHandle = null;
+        }
+      }
+
+      const textoOriginal = botao ? botao.textContent : '';
+      exportando = true;
+      atualizarEstadoBotoes();
+      if (botao) botao.textContent = 'Gerando...';
+      definirStatus(`Gerando ${filename}...`);
+
+      try {
+        const blob = await gerarBlobSlide(index);
+        if (saveHandle) {
+          await escreverBlobNoHandle(saveHandle, blob);
+          definirStatus(`Salvo em "${saveHandle.name}".`, 'ok');
+        } else {
+          baixarBlobViaLink(blob, filename);
+          definirStatus(`Download iniciado: ${filename}`, 'ok');
+        }
+      } catch (erro) {
+        definirStatus('Não foi possível gerar a imagem. Abra pelo Live Server ou GitHub Pages.', 'erro');
+        console.error(erro);
+      } finally {
+        exportando = false;
+        if (botao) botao.textContent = textoOriginal;
+        atualizarEstadoBotoes();
+      }
+    }
+
+    // 2. EM GRUPO (ARQUIVOS AVULSOS)
+    async function baixarAvulsos() {
+      if (exportando) return;
+      const indices = getIndicesMarcados();
+      if (!indices.length) {
+        definirStatus('Marque pelo menos 1 slide para baixar.', 'erro');
+        return;
+      }
+
+      const itens = resolverMapaDeNomes(indices);
+      exportando = true;
+      atualizarEstadoBotoes();
+
+      try {
+        for (let i = 0; i < itens.length; i++) {
+          const item = itens[i];
+          definirStatus(`Baixando ${i + 1} de ${itens.length}: ${item.filename}...`);
+          const blob = await gerarBlobSlide(item.index);
+          baixarBlobViaLink(blob, item.filename);
+          await new Promise(resolve => setTimeout(resolve, 600));
+        }
+        definirStatus(`${itens.length} slide(s) baixado(s) com sucesso!`, 'ok');
+      } catch (erro) {
+        definirStatus('Erro ao gerar os downloads avulsos.', 'erro');
+        console.error(erro);
+      } finally {
+        exportando = false;
+        atualizarEstadoBotoes();
+      }
+    }
+
+    // 3. EM GRUPO COM PASTA (ARQUIVO ÚNICO .ZIP)
+    async function baixarZip() {
+      if (exportando) return;
+      if (typeof JSZip === 'undefined') {
+        definirStatus('Biblioteca JSZip não carregou. Verifique sua conexão e recarregue a página.', 'erro');
+        return;
+      }
+
+      const indices = getIndicesMarcados();
+      if (!indices.length) {
+        definirStatus('Marque pelo menos 1 slide para baixar.', 'erro');
+        return;
+      }
+
+      const nomePasta = getFolderName();
+      const zipFilename = `${nomePasta}.zip`;
+      const itens = resolverMapaDeNomes(indices);
+
+      // Pede o local de salvamento imediatamente no clique
+      let saveHandle = null;
+      if (optAskLocation.checked && 'showSaveFilePicker' in window) {
+        try {
+          saveHandle = await window.showSaveFilePicker({
+            suggestedName: zipFilename,
+            types: [{
+              description: 'Arquivo ZIP',
+              accept: { 'application/zip': ['.zip'] }
+            }]
+          });
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            definirStatus('Exportação ZIP cancelada.');
+            return;
+          }
+          saveHandle = null;
+        }
+      }
+
+      exportando = true;
+      atualizarEstadoBotoes();
+
+      try {
+        const zip = new JSZip();
+        const destino = optSubfolder.checked ? zip.folder(nomePasta) : zip;
+
+        for (let i = 0; i < itens.length; i++) {
+          const item = itens[i];
+          definirStatus(`Empacotando ${i + 1} de ${itens.length}: ${item.filename}...`);
+          const blob = await gerarBlobSlide(item.index);
+          destino.file(item.filename, blob);
+        }
+
+        if (optReadme.checked) {
+          destino.file('info.txt', gerarResumoTxt(itens, nomePasta));
+        }
+
+        definirStatus('Compactando arquivo ZIP...');
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+
+        if (saveHandle) {
+          await escreverBlobNoHandle(saveHandle, zipBlob);
+          definirStatus(`ZIP "${saveHandle.name}" salvo com ${itens.length} slide(s)!`, 'ok');
+        } else {
+          baixarBlobViaLink(zipBlob, zipFilename);
+          definirStatus(`ZIP "${zipFilename}" baixado com ${itens.length} slide(s)!`, 'ok');
+        }
+      } catch (erro) {
+        definirStatus('Não foi possível criar o arquivo ZIP.', 'erro');
+        console.error(erro);
+      } finally {
+        exportando = false;
+        atualizarEstadoBotoes();
+      }
+    }
+
+    // 4. EM GRUPO CRIANDO PASTA REAL NO LOCAL ESCOLHIDO (CHROME / EDGE)
+    async function baixarPastaReal() {
+      if (exportando) return;
+      const indices = getIndicesMarcados();
+      if (!indices.length) {
+        definirStatus('Marque pelo menos 1 slide para salvar.', 'erro');
+        return;
+      }
+
+      if (!('showDirectoryPicker' in window)) {
+        const usarZip = confirm(
+          'Este navegador não permite criar pastas direto no disco (funciona no Chrome e no Edge no computador).\n\nDeseja baixar um arquivo ZIP já com a pasta nomeada?'
+        );
+        if (usarZip) baixarZip();
+        return;
+      }
+
+      const nomePasta = getFolderName();
+      const criarSubpasta = optSubfolder.checked;
+      const itens = resolverMapaDeNomes(indices);
+
+      // Pede a pasta de destino imediatamente no clique
+      let parentHandle = null;
+      try {
+        parentHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      } catch (err) {
+        if (err && err.name === 'AbortError') {
+          definirStatus('Seleção de pasta cancelada.');
+          return;
+        }
+        definirStatus('Não foi possível acessar a pasta selecionada.', 'erro');
+        console.error(err);
+        return;
+      }
+
+      exportando = true;
+      atualizarEstadoBotoes();
+
+      try {
+        const targetHandle = criarSubpasta
+          ? await parentHandle.getDirectoryHandle(nomePasta, { create: true })
+          : parentHandle;
+
+        for (let i = 0; i < itens.length; i++) {
+          const item = itens[i];
+          definirStatus(`Salvando ${i + 1} de ${itens.length}: ${item.filename}...`);
+          const blob = await gerarBlobSlide(item.index);
+          const fileHandle = await targetHandle.getFileHandle(item.filename, { create: true });
+          await escreverBlobNoHandle(fileHandle, blob);
+        }
+
+        if (optReadme.checked) {
+          const infoHandle = await targetHandle.getFileHandle('info.txt', { create: true });
+          const infoBlob = new Blob([gerarResumoTxt(itens, nomePasta)], { type: 'text/plain;charset=utf-8' });
+          await escreverBlobNoHandle(infoHandle, infoBlob);
+        }
+
+        const localFinal = criarSubpasta ? `${parentHandle.name}/${nomePasta}` : parentHandle.name;
+        definirStatus(`${itens.length} slide(s) salvo(s) na pasta "${localFinal}"!`, 'ok');
+      } catch (erro) {
+        definirStatus('Erro ao gravar os arquivos na pasta escolhida.', 'erro');
+        console.error(erro);
+      } finally {
+        exportando = false;
+        atualizarEstadoBotoes();
+      }
+    }
+  </script>
+</body>
+</html>
